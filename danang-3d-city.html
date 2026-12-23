@@ -1,0 +1,3686 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mô Hình 3D Thành Phố Đà Nẵng</title>
+  <link rel="icon" href="data:,">
+  <style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1526;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#glCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#glCanvas:active {
+  cursor: grabbing;
+}
+
+#labelCanvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ui-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.ui-overlay > * {
+  pointer-events: auto;
+}
+
+.title-bar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 16, 28, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 10px 24px;
+  text-align: center;
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+}
+
+.title-bar h1 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  line-height: 1.25;
+}
+
+.title-bar p {
+  font-size: 11px;
+  opacity: 0.78;
+  margin-top: 2px;
+}
+
+.controls-panel {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  background: rgba(10, 16, 28, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #fff;
+  font-size: 12px;
+  min-width: 186px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+}
+
+.controls-panel h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  padding-bottom: 6px;
+}
+
+.toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+
+.toggle-btn input {
+  accent-color: #ffa500;
+  cursor: pointer;
+}
+
+.reset-view-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 180, 50, 0.45);
+  background: rgba(255, 145, 0, 0.22);
+  color: #ffd88a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.reset-view-btn:hover {
+  background: rgba(255, 145, 0, 0.45);
+  border-color: #ffb732;
+  color: #fff;
+}
+
+.controls-hint {
+  margin-top: 8px;
+  font-size: 10.5px;
+  opacity: 0.65;
+  line-height: 1.45;
+}
+
+.landmark-list {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100% - 190px);
+}
+
+.landmark-btn {
+  background: rgba(10, 16, 28, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 18px;
+  padding: 6px 12px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.landmark-btn:hover {
+  background: rgba(255, 140, 0, 0.72);
+  border-color: rgba(255, 195, 70, 0.8);
+  transform: translateY(-1px);
+}
+
+.landmark-btn.active {
+  background: rgba(255, 140, 0, 0.88);
+  border-color: #ffc107;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(255, 165, 0, 0.45);
+}
+
+.info-card {
+  position: absolute;
+  top: 92px;
+  left: 16px;
+  bottom: auto;
+  transform: translateY(8px);
+  background: rgba(10, 16, 28, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 200, 0, 0.36);
+  border-radius: 14px;
+  padding: 14px 20px 16px;
+  color: #fff;
+  text-align: left;
+  width: 320px;
+  max-width: calc(100vw - 240px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.info-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.info-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.info-close:hover {
+  background: rgba(255, 95, 75, 0.72);
+  border-color: rgba(255, 130, 110, 0.8);
+}
+
+.info-card h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffc82c;
+  padding: 0 24px 0 0;
+}
+
+.info-meta {
+  font-size: 11px;
+  color: #8fd3ff;
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+.info-card p {
+  font-size: 12px;
+  opacity: 0.9;
+  margin-top: 7px;
+  line-height: 1.5;
+}
+
+.compass {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(10, 16, 28, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.compass-rotor {
+  width: 56px;
+  height: 56px;
+  transform-origin: center center;
+}
+
+  </style>
+</head>
+<body>
+  <div id="container">
+    <canvas id="glCanvas"></canvas>
+    <canvas id="labelCanvas"></canvas>
+  </div>
+
+  <div class="ui-overlay">
+    <div class="title-bar">
+      <h1>ĐÀ NẴNG 3D</h1>
+      <p>Bản đồ 3D tương tác — Kéo chuột xoay, chuột phải di chuyển, cuộn để zoom</p>
+    </div>
+
+    <div class="controls-panel">
+      <h3>Điều khiển</h3>
+      <label class="toggle-btn"><input type="checkbox" id="toggleDay" checked> Ban ngày</label>
+      <label class="toggle-btn"><input type="checkbox" id="toggleLabels" checked> Nhãn địa danh</label>
+      <label class="toggle-btn"><input type="checkbox" id="toggleWater" checked> Hiệu ứng nước</label>
+      <label class="toggle-btn"><input type="checkbox" id="toggleRotate"> Tự xoay</label>
+      <button type="button" class="reset-view-btn" id="resetViewBtn">Toàn cảnh</button>
+      <div class="controls-hint">
+        Chuột trái: Xoay góc nhìn<br>
+        Chuột phải / Shift+kéo: Di chuyển<br>
+        Cuộn chuột: Phóng to / thu nhỏ
+      </div>
+    </div>
+
+    <div class="landmark-list" id="landmarkBtns"></div>
+
+    <div class="info-card" id="infoCard">
+      <button type="button" class="info-close" id="infoClose" aria-label="Đóng">×</button>
+      <h3 id="infoTitle"></h3>
+      <div class="info-meta" id="infoMeta"></div>
+      <p id="infoDesc"></p>
+    </div>
+
+    <div class="compass" title="La bàn (Bắc = -Z)">
+      <svg class="compass-rotor" id="compassRotor" viewBox="0 0 60 60" aria-hidden="true">
+        <circle cx="30" cy="30" r="26" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+        <polygon points="30,8 25,30 35,30" fill="#ff4d4d"/>
+        <polygon points="30,52 25,30 35,30" fill="rgba(255,255,255,0.55)"/>
+        <circle cx="30" cy="30" r="3" fill="#ffd24d"/>
+        <text x="30" y="6.5" text-anchor="middle" font-size="8" font-weight="700" fill="#ff6666">N</text>
+        <text x="30" y="59" text-anchor="middle" font-size="7" font-weight="600" fill="rgba(255,255,255,0.7)">S</text>
+        <text x="55" y="32.5" text-anchor="middle" font-size="7" font-weight="600" fill="rgba(255,255,255,0.7)">E</text>
+        <text x="5" y="32.5" text-anchor="middle" font-size="7" font-weight="600" fill="rgba(255,255,255,0.7)">W</text>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+// === math.js ===
+// ===================== MATH & NOISE UTILITIES =====================
+const PI = Math.PI;
+const TAU = PI * 2;
+const sin = Math.sin;
+const cos = Math.cos;
+const tan = Math.tan;
+const sqrt = Math.sqrt;
+const abs = Math.abs;
+const min = Math.min;
+const max = Math.max;
+const floor = Math.floor;
+const pow = Math.pow;
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+// Deterministic seeded PRNG (Mulberry32)
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s += 0x6d2b79f5;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Deterministic 2D value noise & FBM
+function hash2(ix, iz) {
+  const h = sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return h - floor(h);
+}
+
+function noise2(x, z) {
+  const ix = floor(x), iz = floor(z);
+  const fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz);
+  const b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1);
+  const d = hash2(ix + 1, iz + 1);
+  return lerp(lerp(a, b, ux), lerp(c, d, ux), uz);
+}
+
+function fbm2(x, z, octaves = 4) {
+  let val = 0, amp = 0.5, freq = 1.0, norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    val += amp * noise2(x * freq, z * freq);
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2.03;
+  }
+  return val / norm;
+}
+
+// ===================== MATRIX4 UTILITIES =====================
+function mat4() {
+  const m = new Float32Array(16);
+  m[0] = m[5] = m[10] = m[15] = 1;
+  return m;
+}
+
+function mat4Perspective(fov, aspect, near, far) {
+  const m = new Float32Array(16);
+  const f = 1 / tan(fov * 0.5);
+  const nf = 1 / (near - far);
+  m[0] = f / aspect;
+  m[5] = f;
+  m[10] = (far + near) * nf;
+  m[11] = -1;
+  m[14] = 2 * far * near * nf;
+  return m;
+}
+
+function mat4LookAt(eye, center, up) {
+  const m = new Float32Array(16);
+  let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+  let zl = 1 / (sqrt(zx * zx + zy * zy + zz * zz) || 1);
+  zx *= zl; zy *= zl; zz *= zl;
+  let xx = up[1] * zz - up[2] * zy;
+  let xy = up[2] * zx - up[0] * zz;
+  let xz = up[0] * zy - up[1] * zx;
+  const xl = sqrt(xx * xx + xy * xy + xz * xz);
+  if (xl > 1e-6) { xx /= xl; xy /= xl; xz /= xl; }
+  const yx = zy * xz - zz * xy;
+  const yy = zz * xx - zx * xz;
+  const yz = zx * xy - zy * xx;
+  m[0] = xx; m[1] = yx; m[2] = zx;
+  m[4] = xy; m[5] = yy; m[6] = zy;
+  m[8] = xz; m[9] = yz; m[10] = zz;
+  m[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+  m[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+  m[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+  m[15] = 1;
+  return m;
+}
+
+function mat4Multiply(a, b) {
+  const o = new Float32Array(16);
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      o[j * 4 + i] =
+        a[i] * b[j * 4] +
+        a[4 + i] * b[j * 4 + 1] +
+        a[8 + i] * b[j * 4 + 2] +
+        a[12 + i] * b[j * 4 + 3];
+    }
+  }
+  return o;
+}
+
+function mat4Translate(m, x, y, z) {
+  const t = mat4();
+  t[12] = x; t[13] = y; t[14] = z;
+  return mat4Multiply(m, t);
+}
+
+function mat4Scale(m, x, y, z) {
+  const s = mat4();
+  s[0] = x; s[5] = y; s[10] = z;
+  return mat4Multiply(m, s);
+}
+
+function mat4RotateX(m, a) {
+  const r = mat4(), c = cos(a), s = sin(a);
+  r[5] = c; r[6] = s; r[9] = -s; r[10] = c;
+  return mat4Multiply(m, r);
+}
+
+function mat4RotateY(m, a) {
+  const r = mat4(), c = cos(a), s = sin(a);
+  r[0] = c; r[2] = -s; r[8] = s; r[10] = c;
+  return mat4Multiply(m, r);
+}
+
+function mat4RotateZ(m, a) {
+  const r = mat4(), c = cos(a), s = sin(a);
+  r[0] = c; r[1] = s; r[4] = -s; r[5] = c;
+  return mat4Multiply(m, r);
+}
+
+// Compute 3x3 inverse-transpose matrix for normal transformation
+function mat3NormalFromMat4(m) {
+  const a00 = m[0], a01 = m[1], a02 = m[2];
+  const a10 = m[4], a11 = m[5], a12 = m[6];
+  const a20 = m[8], a21 = m[9], a22 = m[10];
+
+  const b01 = a22 * a11 - a12 * a21;
+  const b11 = -a22 * a10 + a12 * a20;
+  const b21 = a21 * a10 - a11 * a20;
+
+  let det = a00 * b01 + a01 * b11 + a02 * b21;
+  if (abs(det) < 1e-8) {
+    return new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  }
+  det = 1.0 / det;
+  // Transpose of inverse of upper-left 3x3:
+  // (inv(A)^T)[row][col] = C[col][row] / det, stored column-major: out[col*3 + row]
+  const out = new Float32Array(9);
+  out[0] = b01 * det;
+  out[1] = b11 * det;
+  out[2] = b21 * det;
+  out[3] = (-a22 * a01 + a02 * a21) * det;
+  out[4] = (a22 * a00 - a02 * a20) * det;
+  out[5] = (-a21 * a00 + a01 * a20) * det;
+  out[6] = (a12 * a01 - a02 * a11) * det;
+  out[7] = (-a12 * a00 + a02 * a10) * det;
+  out[8] = (a11 * a00 - a01 * a10) * det;
+  return out;
+}
+
+function v3Normalize(x, y, z) {
+  const l = sqrt(x * x + y * y + z * z) || 1;
+  return [x / l, y / l, z / l];
+}
+
+function v3Cross(ax, ay, az, bx, by, bz) {
+  return [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+}
+
+
+// === geo.js ===
+// ===================== GEOGRAPHY, TERRAIN & LANDMARKS METADATA =====================
+
+function riverCenterX(z) {
+  return 4.0 + 2.8 * sin((z / 30.0) * PI * 0.5) - 0.03 * z;
+}
+
+function riverHalfWidth(z) {
+  if (z >= -34.0) {
+    return 7.2 + 0.6 * sin(z * 0.05);
+  }
+  const base = 7.2 + 0.6 * sin(-34.0 * 0.05);
+  return base + (-34.0 - z) * 0.65;
+}
+
+// Southern Cam Le tributary branching SW for z > 38
+function camLeCenterX(z) {
+  const t = clamp((z - 38.0) / 57.0, 0.0, 1.0);
+  const startX = riverCenterX(38.0) - 2.0;
+  return lerp(startX, -45.0, t);
+}
+
+function camLeHalfWidth(z) {
+  if (z <= 36.0) return 0.0;
+  return 4.2 * smoothstep(36.0, 45.0, z);
+}
+
+// East Sea coastline east of urban plain (for z >= -28, exact SPEC.md formula)
+function coastlineX(z) {
+  if (z >= -28.0) {
+    return 42.0 + 2.5 * sin(z * 0.035) + 0.22 * max(0.0, z - 10.0);
+  }
+  // North of -28: Son Tra eastern profile curving out to +72 then back around z=-72
+  const t = clamp((-28.0 - z) / 44.0, 0.0, 1.0);
+  const base = 42.0 + 2.5 * sin(-28.0 * 0.035);
+  return base + 30.0 * sin(t * PI);
+}
+
+// Son Tra Peninsula signed land mask (> 0 on land, <= 0 in sea)
+function sonTraLandFactor(x, z) {
+  if (z > -22.0 || z < -76.0 || x < 12.0 || x > 78.0) return -1.0;
+  // Main elliptical mountain mass centered at (51.5, -51.0)
+  const dx = (x - 51.5) / 23.0;
+  const dz = (z + 51.0) / 21.5;
+  const mod = 0.045 * sin(x * 0.19 + z * 0.13) + 0.035 * cos(z * 0.23 - x * 0.11);
+  const distEll = sqrt(dx * dx + dz * dz) + mod;
+  const lobe = 1.0 - distEll;
+  // Neck connecting Son Tra south to My Khe / Man Thai coast (z in [-36, -24])
+  const neckZ = 1.0 - abs(z + 29.0) / 9.5;
+  const neckX = smoothstep(8.0, 18.0, x) * (1.0 - smoothstep(38.0, 46.0, x));
+  const neck = neckZ * neckX * 0.55;
+  return max(lobe, neck);
+}
+
+// Deterministic terrain height at (x, z)
+function getTerrainHeight(x, z) {
+  // 1. Check East Sea & Son Tra Peninsula
+  const coastX = coastlineX(z);
+  let seaDepth = 0.0;
+  let isUnderwater = false;
+
+  if (z >= -28.0) {
+    if (x > coastX) {
+      isUnderwater = true;
+      seaDepth = max(-3.6, (coastX - x) * 0.36);
+    }
+  } else {
+    // North of z = -28: either mainland west of bay, Son Tra peninsula, or East Sea/Bay
+    const st = sonTraLandFactor(x, z);
+    if (st <= 0.0) {
+      // Check if on mainland NW coast (west of bay)
+      const rEdgeWest = riverCenterX(z) - riverHalfWidth(z);
+      if (x > rEdgeWest) {
+        isUnderwater = true;
+        // Distance to nearest shore (Son Tra or west bay shore)
+        const dBay = min(x - rEdgeWest, max(0.0, -st * 18.0));
+        seaDepth = max(-3.6, -dBay * 0.38);
+      }
+    }
+  }
+
+  // 2. Check Han River & Cam Le tributary
+  const rcX = riverCenterX(z);
+  const rHW = riverHalfWidth(z);
+  const dRiver = abs(x - rcX);
+  let inRiver = false;
+  let riverY = 0.0;
+
+  if (dRiver < rHW) {
+    inRiver = true;
+    const bankDist = rHW - dRiver;
+    riverY = lerp(-0.05, -2.2, smoothstep(0.0, 1.3, bankDist));
+  }
+
+  // Cam Le tributary
+  const clHW = camLeHalfWidth(z);
+  if (clHW > 0.01) {
+    const dCL = abs(x - camLeCenterX(z));
+    if (dCL < clHW) {
+      inRiver = true;
+      const clDepth = lerp(-0.04, -2.0, smoothstep(0.0, 2.0, clHW - dCL));
+      riverY = dRiver < rHW ? min(riverY, clDepth) : clDepth;
+    }
+  }
+
+  if (isUnderwater && inRiver) {
+    return min(seaDepth, riverY);
+  }
+  if (isUnderwater) {
+    return seaDepth;
+  }
+  if (inRiver) {
+    return riverY;
+  }
+
+  // 3. Above sea-level terrain: urban plain + coastal beach berm + river quay + mountains
+  let h = 0.68 + 0.06 * sin(x * 0.07) * cos(z * 0.07);
+
+  // Beach berm slope (smoothly rises from 0 at coastlineX to 0.68 inland over 2.0 units)
+  if (z >= -28.0) {
+    const dShore = coastX - x;
+    if (dShore < 2.2) {
+      const beachFactor = smoothstep(0.0, 2.0, dShore);
+      h = lerp(0.0, h, beachFactor);
+    }
+  } else {
+    // NW bay shore transition
+    const rEdgeWest = riverCenterX(z) - riverHalfWidth(z);
+    if (x < rEdgeWest + 2.5 && sonTraLandFactor(x, z) <= 0.0) {
+      h = lerp(0.0, h, smoothstep(0.0, 2.4, rEdgeWest - x));
+    }
+  }
+
+  // River quay / embankment transition (concrete walls for z >= -36)
+  if (z >= -36.0) {
+    const dFromBank = dRiver - rHW;
+    if (dFromBank < 1.1) {
+      h = lerp(0.02, h, smoothstep(0.0, 1.0, dFromBank));
+    }
+  } else {
+    const dFromBank = dRiver - rHW;
+    if (dFromBank < 2.4 && sonTraLandFactor(x, z) <= 0.0) {
+      h = lerp(0.0, h, smoothstep(0.0, 2.4, dFromBank));
+    }
+  }
+
+  // Smooth Cam Le tributary bank slope to avoid diagonal sawtooth stepping
+  if (clHW > 0.01) {
+    const dCLBank = abs(x - camLeCenterX(z)) - clHW;
+    if (dCLBank >= 0.0 && dCLBank < 1.8) {
+      h = lerp(0.02, h, smoothstep(0.0, 1.8, dCLBank));
+    }
+  }
+
+  // 4. Son Tra Peninsula Mountains (+X, -Z)
+  if (z < -22.0 && x > 14.0) {
+    const st = sonTraLandFactor(x, z);
+    if (st > 0.0) {
+      const baseMask = smoothstep(0.0, 0.28, st);
+      const ridgeNoise = fbm2(x * 0.055 + 3.1, z * 0.055 - 1.7, 4);
+      const peakH = 1.0 + baseMask * (15.5 + ridgeNoise * 8.5) * smoothstep(-23.0, -35.0, z);
+      // Sea cliff edge
+      let hSonTra = lerp(0.0, peakH, smoothstep(0.0, 0.14, st));
+      // Blend terrace pad for Tượng Phật Linh Ứng at (54.0, -54.0), y = 14.0
+      const dPad = sqrt((x - 54.0) * (x - 54.0) + (z + 54.0) * (z + 54.0));
+      if (dPad < 16.5) {
+        const padW = 1.0 - smoothstep(8.6, 16.5, dPad);
+        hSonTra = lerp(hSonTra, 14.0, padW);
+      }
+      // Smooth blend with coastal plain near z = -28..-22
+      const southBlend = smoothstep(-22.0, -30.0, z);
+      h = max(h * (1.0 - southBlend) + hSonTra * southBlend, hSonTra * southBlend);
+    }
+  }
+
+  // 5. Ba Na Hills Massif (-X, +Z & far west)
+  if (x < -44.0) {
+    const westT = smoothstep(-44.0, -86.0, x);
+    // Foothills start around x = -44, grow higher toward SW highlands (z > -20)
+    const southBias = lerp(0.45, 1.0, smoothstep(-55.0, 15.0, z));
+    const ridge1 = fbm2(x * 0.045 - 2.0, z * 0.045 + 5.0, 4);
+    const ridge2 = abs(sin(x * 0.06 + z * 0.04)) * 3.5;
+    let hBana = h + westT * southBias * (14.5 + ridge1 * 12.0 + ridge2);
+
+    // Dramatic cliff drop-off east of the Golden Bridge deck (around x in [-88, -76], z in [12, 36])
+    const dBridgeZone = smoothstep(22.0, 8.0, abs(z - 24.0)) * smoothstep(-73.0, -82.0, x) * (1.0 - smoothstep(-87.0, -92.0, x));
+    hBana = lerp(hBana, min(hBana, 13.5 + ridge1 * 2.5), dBridgeZone * 0.72);
+
+    // Smooth flat terrace pad at (-95.0, 22.0), y = 24.0 for French Village & station
+    const dBanaPad = sqrt((x + 95.0) * (x + 95.0) + (z - 22.0) * (z - 22.0));
+    if (dBanaPad < 17.0) {
+      const padW = 1.0 - smoothstep(8.8, 17.0, dBanaPad);
+      hBana = lerp(hBana, 24.0, padW);
+    }
+    h = max(h, hBana);
+  }
+
+  // 6. Keep Ngu Hanh Son AABB [28, 48] x [47, 69] as clean inland plain >= 0.65
+  if (x >= 26.0 && x <= 50.0 && z >= 45.0 && z <= 71.0) {
+    h = max(h, 0.68);
+  }
+
+  return h;
+}
+
+// ===================== 12 LANDMARKS CANONICAL DEFINITION =====================
+const LANDMARKS = [
+  {
+    id: 'dragon_bridge',
+    name: 'Cầu Rồng',
+    category: 'Cầu biểu tượng',
+    location: 'Trung tâm Sông Hàn (Hải Châu — Sơn Trà)',
+    desc: 'Khánh thành năm 2013, dài 666m với 5 nhịp vòm thép hình rồng vàng thời Lý vươn ra Biển Đông. Phun lửa và phun nước vào cuối tuần.',
+    x: 4.0, y: 2.6, z: 0.0,
+    anchor: [4.0, 12.0, 0.0],
+    bounds: { minX: -9.0, maxX: 17.5, minZ: -3.5, maxZ: 3.5 },
+    view: { target: [5.5, 4.2, 0.0], dist: 28.0, theta: 0.62, phi: 0.42 }
+  },
+  {
+    id: 'han_bridge',
+    name: 'Cầu Sông Hàn',
+    category: 'Cầu xoay lịch sử',
+    location: 'Bắc Sông Hàn (Lê Duẩn — Phạm Văn Đồng)',
+    desc: 'Cây cầu dây văng xoay đầu tiên do kỹ sư Việt Nam thiết kế và thi công (năm 2000), nhịp giữa xoay 90° cho tàu lớn qua lại.',
+    x: 2.1, y: 2.4, z: -22.0,
+    anchor: [2.1, 13.5, -22.0],
+    bounds: { minX: -9.5, maxX: 13.5, minZ: -24.5, maxZ: -19.5 },
+    view: { target: [2.1, 5.5, -22.0], dist: 26.0, theta: 0.55, phi: 0.45 }
+  },
+  {
+    id: 'tran_thi_ly_bridge',
+    name: 'Cầu Trần Thị Lý',
+    category: 'Cầu dây văng',
+    location: 'Nam Sông Hàn (Duy Tân — Nguyễn Văn Thoại)',
+    desc: 'Cầu dây văng hiện đại với trụ tháp bê tông chữ Y ngược nghiêng 12° cao 145m mang dáng cánh buồm căng gió hướng ra biển.',
+    x: 5.9, y: 2.5, z: 24.0,
+    anchor: [5.9, 17.5, 24.0],
+    bounds: { minX: -7.0, maxX: 19.0, minZ: 21.0, maxZ: 27.0 },
+    view: { target: [5.9, 7.0, 24.0], dist: 29.0, theta: 0.68, phi: 0.42 }
+  },
+  {
+    id: 'danang_cathedral',
+    name: 'Nhà Thờ Con Gà',
+    category: 'Kiến trúc Gothic',
+    location: '156 Trần Phú, Hải Châu',
+    desc: 'Nhà thờ Chính tòa Đà Nẵng xây dựng năm 1923 theo phong cách Gothic sắc hồng phấn đặc trưng, nổi bật với tháp chuông cao gắn tượng gà trống trên đỉnh.',
+    x: -24.5, y: 0.7, z: -9.0,
+    anchor: [-24.5, 17.0, -9.0],
+    bounds: { minX: -29.0, maxX: -20.0, minZ: -13.5, maxZ: -4.5 },
+    view: { target: [-24.5, 5.5, -9.0], dist: 22.0, theta: 1.05, phi: 0.36 }
+  },
+  {
+    id: 'marble_mountains',
+    name: 'Ngũ Hành Sơn',
+    category: 'Danh thắng tự nhiên',
+    location: 'Phường Hòa Hải, Ngũ Hành Sơn (Đông Nam)',
+    desc: 'Quần thể 5 ngọn núi đá vôi cẩm thạch Kim, Mộc, Thủy, Hỏa, Thổ sừng sững giữa vùng đồng bằng ven biển Non Nước, nổi tiếng với chùa Tam Thai và tháp Xá Lợi.',
+    x: 38.0, y: 0.7, z: 58.0,
+    anchor: [38.0, 17.5, 58.0],
+    bounds: { minX: 28.0, maxX: 48.0, minZ: 47.0, maxZ: 69.0 },
+    view: { target: [38.0, 5.0, 58.0], dist: 34.0, theta: 0.85, phi: 0.44 }
+  },
+  {
+    id: 'golden_bridge',
+    name: 'Cầu Vàng - Bà Nà',
+    category: 'Kỳ quan kiến trúc núi',
+    location: 'Sun World Ba Na Hills, Hòa Vang (Tây Nam)',
+    desc: 'Cây cầu bộ hành uốn lượn dát vàng ở độ cao 1.414m trên dãy Trường Sơn, được nâng đỡ bởi đôi bàn tay đá rêu phong khổng lồ hướng về thành phố.',
+    x: -88.0, y: 24.0, z: 24.0,
+    anchor: [-88.0, 35.0, 24.0],
+    bounds: { minX: -104.0, maxX: -72.0, minZ: 10.0, maxZ: 38.0 },
+    view: { target: [-86.5, 22.5, 24.0], dist: 34.0, theta: 1.25, phi: 0.38 }
+  },
+  {
+    id: 'linh_ung_buddha',
+    name: 'Tượng Phật Linh Ứng',
+    category: 'Tâm linh & Cảnh quan',
+    location: 'Bãi Bụt, Bán đảo Sơn Trà (Đông Bắc)',
+    desc: 'Tượng Quan Thế Âm Bồ Tát cao 67m uy nghi tựa lưng vào núi Sơn Trà, mặt hướng Biển Đông trên tòa sen trắng cùng khuôn viên chùa Linh Ứng.',
+    x: 54.0, y: 14.0, z: -54.0,
+    anchor: [54.0, 31.0, -54.0],
+    bounds: { minX: 44.0, maxX: 64.0, minZ: -64.0, maxZ: -44.0 },
+    view: { target: [54.0, 19.5, -54.0], dist: 29.0, theta: 1.15, phi: 0.34 }
+  },
+  {
+    id: 'my_khe_beach',
+    name: 'Bãi Biển Mỹ Khê',
+    category: 'Biển & Nghỉ dưỡng',
+    location: 'Đường Võ Nguyên Giáp, Sơn Trà — Ngũ Hành Sơn',
+    desc: 'Bãi cát trắng mịn trải dài bên bờ Biển Đông với hàng dừa xanh rì, sóng êm dịu và đại lộ biển sôi động bậc nhất miền Trung.',
+    x: 39.5, y: 0.4, z: 4.0,
+    anchor: [39.5, 6.0, 4.0],
+    bounds: { minX: 34.5, maxX: 45.0, minZ: -10.0, maxZ: 22.0 },
+    view: { target: [39.0, 1.8, 4.0], dist: 28.0, theta: 0.95, phi: 0.38 }
+  },
+  {
+    id: 'han_market',
+    name: 'Chợ Hàn',
+    category: 'Văn hóa & Thương mại',
+    location: '119 Trần Phú, Hải Châu',
+    desc: 'Ngôi chợ truyền thống lâu đời mang kiến trúc vàng son hai tầng mái ngói đỏ, tọa lạc giữa Bạch Đằng và Trần Phú bên bờ Tây sông Hàn.',
+    x: -12.5, y: 0.7, z: -12.0,
+    anchor: [-12.5, 8.5, -12.0],
+    bounds: { minX: -16.5, maxX: -8.5, minZ: -15.5, maxZ: -8.5 },
+    view: { target: [-12.5, 2.8, -12.0], dist: 19.0, theta: 0.85, phi: 0.46 }
+  },
+  {
+    id: 'asia_park',
+    name: 'Sun World Asia Park',
+    category: 'Giải trí & Vòng quay',
+    location: 'Số 1 Phan Đăng Lưu, Hải Châu',
+    desc: 'Công viên văn hóa giải trí ven sông Hàn nổi bật với vòng quay mặt trời Sun Wheel cao 115m rực rỡ ánh sáng và Cổng Thành kiến trúc Á Đông.',
+    x: -24.0, y: 0.7, z: 42.0,
+    anchor: [-24.0, 25.0, 42.0],
+    bounds: { minX: -33.0, maxX: -15.0, minZ: 33.0, maxZ: 51.0 },
+    view: { target: [-24.0, 9.0, 42.0], dist: 32.0, theta: 0.65, phi: 0.36 }
+  },
+  {
+    id: 'admin_center',
+    name: 'Trung tâm Hành chính',
+    category: 'Kiến trúc hiện đại',
+    location: '24 Trần Phú, Hải Châu',
+    desc: 'Tòa tháp 34 tầng cao 166,8m lấy cảm hứng từ ngọn hải đăng và búp hoa sen vươn cao bên vịnh Đà Nẵng, với lớp kính xanh và hệ khung sườn trắng uốn lượn.',
+    x: -16.0, y: 0.7, z: -31.0,
+    anchor: [-16.0, 19.0, -31.0],
+    bounds: { minX: -20.5, maxX: -11.5, minZ: -35.5, maxZ: -26.5 },
+    view: { target: [-16.0, 7.5, -31.0], dist: 25.0, theta: 0.72, phi: 0.38 }
+  },
+  {
+    id: 'cham_museum',
+    name: 'Bảo tàng Chăm',
+    category: 'Di sản văn hóa',
+    location: 'Số 2 đường 2 Tháng 9, Hải Châu',
+    desc: 'Bảo tàng Điêu khắc Chăm xây dựng từ năm 1915, kiến trúc Pháp kết hợp mô-típ tháp Chăm cổ tại chân cầu Rồng bờ Tây sông Hàn.',
+    x: -12.5, y: 0.7, z: 7.5,
+    anchor: [-12.5, 7.5, 7.5],
+    bounds: { minX: -17.5, maxX: -7.5, minZ: 4.5, maxZ: 10.5 },
+    view: { target: [-12.5, 2.5, 7.5], dist: 20.0, theta: 0.78, phi: 0.44 }
+  }
+];
+
+function isInsideLandmarkAABB(x, z, pad = 0.0) {
+  for (let i = 0; i < LANDMARKS.length; i++) {
+    const b = LANDMARKS[i].bounds;
+    if (x >= b.minX - pad && x <= b.maxX + pad && z >= b.minZ - pad && z <= b.maxZ + pad) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isDryLand(x, z, minHeight = 0.35) {
+  if (getTerrainHeight(x, z) < minHeight) return false;
+  const dRiver = abs(x - riverCenterX(z));
+  if (dRiver < riverHalfWidth(z) + 1.0) return false;
+  const clHW = camLeHalfWidth(z);
+  if (clHW > 0.01 && abs(x - camLeCenterX(z)) < clHW + 0.8) return false;
+  if (z >= -28.0 && x > coastlineX(z) - 1.0) return false;
+  return true;
+}
+
+
+// === engine.js ===
+// ===================== WEBGL2 / WEBGL1 RENDERING ENGINE =====================
+
+class MeshBatch {
+  constructor(gl) {
+    this.gl = gl;
+    this.chunks = [];
+    this._resetChunk();
+  }
+
+  _resetChunk() {
+    this.pos = [];
+    this.norm = [];
+    this.col = [];
+    this.em = [];
+    this.spec = [];
+    this.idx = [];
+    this.vCount = 0;
+  }
+
+  _flushChunk() {
+    if (this.idx.length === 0) return;
+    const gl = this.gl;
+    const chunk = {
+      vBuf: gl.createBuffer(),
+      nBuf: gl.createBuffer(),
+      cBuf: gl.createBuffer(),
+      eBuf: gl.createBuffer(),
+      sBuf: gl.createBuffer(),
+      iBuf: gl.createBuffer(),
+      count: this.idx.length,
+      vCount: this.vCount
+    };
+    gl.bindBuffer(gl.ARRAY_BUFFER, chunk.vBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.pos), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, chunk.nBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.norm), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, chunk.cBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.col), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, chunk.eBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.em), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, chunk.sBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.spec), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, chunk.iBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.idx), gl.STATIC_DRAW);
+    this.chunks.push(chunk);
+    this._resetChunk();
+  }
+
+  ensureCapacity(numVerts) {
+    if (this.vCount + numVerts > 64000) {
+      this._flushChunk();
+    }
+    return this.vCount;
+  }
+
+  finalize() {
+    this._flushChunk();
+    return this.chunks;
+  }
+
+  // Push raw local vertices/normals/colors/indices with optional 4x4 transform matrix
+  addGeometry(positions, normals, colors, emissives, specs, indices, m = null) {
+    const numVerts = positions.length / 3;
+    const base = this.ensureCapacity(numVerts);
+    const nMat = m ? mat3NormalFromMat4(m) : null;
+
+    for (let i = 0; i < numVerts; i++) {
+      const i3 = i * 3;
+      let px = positions[i3], py = positions[i3 + 1], pz = positions[i3 + 2];
+      let nx = normals[i3], ny = normals[i3 + 1], nz = normals[i3 + 2];
+      if (m) {
+        const tx = m[0] * px + m[4] * py + m[8] * pz + m[12];
+        const ty = m[1] * px + m[5] * py + m[9] * pz + m[13];
+        const tz = m[2] * px + m[6] * py + m[10] * pz + m[14];
+        px = tx; py = ty; pz = tz;
+        const tnx = nMat[0] * nx + nMat[3] * ny + nMat[6] * nz;
+        const tny = nMat[1] * nx + nMat[4] * ny + nMat[7] * nz;
+        const tnz = nMat[2] * nx + nMat[5] * ny + nMat[8] * nz;
+        const nl = sqrt(tnx * tnx + tny * tny + tnz * tnz) || 1;
+        nx = tnx / nl; ny = tny / nl; nz = tnz / nl;
+      }
+      this.pos.push(px, py, pz);
+      this.norm.push(nx, ny, nz);
+      this.col.push(colors[i3], colors[i3 + 1], colors[i3 + 2]);
+      this.em.push(typeof emissives === 'number' ? emissives : emissives[i]);
+      this.spec.push(typeof specs === 'number' ? specs : specs[i]);
+    }
+    for (let i = 0; i < indices.length; i++) {
+      this.idx.push(base + indices[i]);
+    }
+    this.vCount += numVerts;
+  }
+
+  addBox(w, h, d, color, m = null, emissive = 0.0, spec = 0.15) {
+    const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
+    const p = [
+      -hw,-hh, hd,  hw,-hh, hd,  hw, hh, hd, -hw, hh, hd,
+      -hw,-hh,-hd, -hw, hh,-hd,  hw, hh,-hd,  hw,-hh,-hd,
+      -hw, hh,-hd, -hw, hh, hd,  hw, hh, hd,  hw, hh,-hd,
+      -hw,-hh,-hd,  hw,-hh,-hd,  hw,-hh, hd, -hw,-hh, hd,
+       hw,-hh,-hd,  hw, hh,-hd,  hw, hh, hd,  hw,-hh, hd,
+      -hw,-hh,-hd, -hw,-hh, hd, -hw, hh, hd, -hw, hh,-hd
+    ];
+    const n = [
+      0,0,1, 0,0,1, 0,0,1, 0,0,1,
+      0,0,-1, 0,0,-1, 0,0,-1, 0,0,-1,
+      0,1,0, 0,1,0, 0,1,0, 0,1,0,
+      0,-1,0, 0,-1,0, 0,-1,0, 0,-1,0,
+      1,0,0, 1,0,0, 1,0,0, 1,0,0,
+      -1,0,0, -1,0,0, -1,0,0, -1,0,0
+    ];
+    const c = [];
+    for (let i = 0; i < 24; i++) c.push(color[0], color[1], color[2]);
+    const idx = [];
+    for (let i = 0; i < 6; i++) {
+      const o = i * 4;
+      idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    this.addGeometry(p, n, c, emissive, spec, idx, m);
+  }
+
+  addCylinder(rTop, rBot, h, seg, color, m = null, emissive = 0.0, spec = 0.2, capTop = true, capBot = true) {
+    const p = [], n = [], c = [], idx = [];
+    const slope = (rBot - rTop) / (h || 1);
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * TAU;
+      const cs = cos(a), sn = sin(a);
+      p.push(cs * rTop, h * 0.5, sn * rTop);
+      p.push(cs * rBot, -h * 0.5, sn * rBot);
+      const nl = sqrt(cs * cs + slope * slope + sn * sn) || 1;
+      const nx = cs / nl, ny = slope / nl, nz = sn / nl;
+      n.push(nx, ny, nz, nx, ny, nz);
+      c.push(color[0], color[1], color[2], color[0], color[1], color[2]);
+      if (i < seg) {
+        const o = i * 2;
+        idx.push(o, o + 3, o + 1, o, o + 2, o + 3);
+      }
+    }
+    if (capTop && rTop > 1e-5) {
+      const topStart = p.length / 3;
+      p.push(0, h * 0.5, 0);
+      n.push(0, 1, 0);
+      c.push(color[0], color[1], color[2]);
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * TAU;
+        p.push(cos(a) * rTop, h * 0.5, sin(a) * rTop);
+        n.push(0, 1, 0);
+        c.push(color[0], color[1], color[2]);
+        if (i < seg) idx.push(topStart, topStart + 2 + i, topStart + 1 + i);
+      }
+    }
+    if (capBot && rBot > 1e-5) {
+      const botStart = p.length / 3;
+      p.push(0, -h * 0.5, 0);
+      n.push(0, -1, 0);
+      c.push(color[0], color[1], color[2]);
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * TAU;
+        p.push(cos(a) * rBot, -h * 0.5, sin(a) * rBot);
+        n.push(0, -1, 0);
+        c.push(color[0], color[1], color[2]);
+        if (i < seg) idx.push(botStart, botStart + 1 + i, botStart + 2 + i);
+      }
+    }
+    this.addGeometry(p, n, c, emissive, spec, idx, m);
+  }
+
+  addSphere(radius, wSeg, hSeg, color, m = null, emissive = 0.0, spec = 0.2) {
+    const p = [], n = [], c = [], idx = [];
+    for (let y = 0; y <= hSeg; y++) {
+      const v = y / hSeg;
+      const phi = v * PI;
+      for (let x = 0; x <= wSeg; x++) {
+        const u = x / wSeg;
+        const theta = u * TAU;
+        const nx = sin(phi) * cos(theta);
+        const ny = cos(phi);
+        const nz = sin(phi) * sin(theta);
+        p.push(nx * radius, ny * radius, nz * radius);
+        n.push(nx, ny, nz);
+        c.push(color[0], color[1], color[2]);
+        if (x < wSeg && y < hSeg) {
+          const a = y * (wSeg + 1) + x;
+          const b = a + wSeg + 1;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+    }
+    this.addGeometry(p, n, c, emissive, spec, idx, m);
+  }
+
+  // Oriented segment between two 3D points (cables, struts, ribs)
+  addSegment(p0, p1, r0, r1, seg, color, emissive = 0.0, spec = 0.3) {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2];
+    const len = sqrt(dx * dx + dy * dy + dz * dz);
+    if (len < 1e-5) return;
+    const ux = dx / len, uy = dy / len, uz = dz / len;
+    // Construct right-handed orthonormal basis with Y-axis = u (det = +1)
+    const upRef = abs(uy) > 0.92 ? [1, 0, 0] : [0, 1, 0];
+    const right = v3Normalize(...v3Cross(upRef[0], upRef[1], upRef[2], ux, uy, uz));
+    const fwd = v3Cross(right[0], right[1], right[2], ux, uy, uz);
+    const mx = (p0[0] + p1[0]) * 0.5;
+    const my = (p0[1] + p1[1]) * 0.5;
+    const mz = (p0[2] + p1[2]) * 0.5;
+    const m = new Float32Array([
+      right[0], right[1], right[2], 0,
+      ux, uy, uz, 0,
+      fwd[0], fwd[1], fwd[2], 0,
+      mx, my, mz, 1
+    ]);
+    this.addCylinder(r1, r0, len, seg, color, m, emissive, spec, true, true);
+  }
+
+  // Tapered hipped / pagoda roof (4-sided or N-sided pyramidal frustum with eave overhang)
+  addHippedRoof(wTop, dTop, wBot, dBot, h, color, m = null, emissive = 0.0, spec = 0.12) {
+    const hwT = wTop * 0.5, hdT = dTop * 0.5;
+    const hwB = wBot * 0.5, hdB = dBot * 0.5;
+    const yT = h * 0.5, yB = -h * 0.5;
+    const cornersT = [[-hwT, yT, hdT], [hwT, yT, hdT], [hwT, yT, -hdT], [-hwT, yT, -hdT]];
+    const cornersB = [[-hwB, yB, hdB], [hwB, yB, hdB], [hwB, yB, -hdB], [-hwB, yB, -hdB]];
+    const p = [], n = [], c = [], idx = [];
+    let vo = 0;
+    // 4 sloped faces
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      const b0 = cornersB[i], b1 = cornersB[j], t1 = cornersT[j], t0 = cornersT[i];
+      const e1 = [b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]];
+      const e2 = [t0[0] - b0[0], t0[1] - b0[1], t0[2] - b0[2]];
+      const fn = v3Normalize(...v3Cross(e1[0], e1[1], e1[2], e2[0], e2[1], e2[2]));
+      p.push(...b0, ...b1, ...t1, ...t0);
+      for (let k = 0; k < 4; k++) { n.push(...fn); c.push(...color); }
+      idx.push(vo, vo + 1, vo + 2, vo, vo + 2, vo + 3);
+      vo += 4;
+    }
+    // Top cap
+    p.push(...cornersT[0], ...cornersT[1], ...cornersT[2], ...cornersT[3]);
+    for (let k = 0; k < 4; k++) { n.push(0, 1, 0); c.push(...color); }
+    idx.push(vo, vo + 1, vo + 2, vo, vo + 2, vo + 3);
+    vo += 4;
+    // Bottom cap
+    p.push(...cornersB[3], ...cornersB[2], ...cornersB[1], ...cornersB[0]);
+    for (let k = 0; k < 4; k++) { n.push(0, -1, 0); c.push(...color); }
+    idx.push(vo, vo + 1, vo + 2, vo, vo + 2, vo + 3);
+    this.addGeometry(p, n, c, emissive, spec, idx, m);
+  }
+}
+
+function makeTransform(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  let m = mat4();
+  m = mat4Translate(m, x, y, z);
+  if (ry) m = mat4RotateY(m, ry);
+  if (rx) m = mat4RotateX(m, rx);
+  if (rz) m = mat4RotateZ(m, rz);
+  if (sx !== 1 || sy !== 1 || sz !== 1) m = mat4Scale(m, sx, sy, sz);
+  return m;
+}
+
+class DaNangRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const opts = { antialias: true, alpha: false, powerPreference: 'high-performance' };
+    let gl = canvas.getContext('webgl2', opts);
+    this.contextType = 'webgl2';
+    if (!gl) {
+      gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
+      this.contextType = gl ? 'webgl' : 'none';
+    }
+    if (!gl) {
+      throw new Error('WebGL không được hỗ trợ trên trình duyệt này.');
+    }
+    this.gl = gl;
+    this.dynamicBufferAllocationsPerFrame = 0;
+    this.frameCount = 0;
+    this.drawCalls = 0;
+    this.totalVertices = 0;
+    this.totalTriangles = 0;
+
+    this._initShaders();
+    this._initSkyQuad();
+  }
+
+  _compileShader(src, type) {
+    const gl = this.gl;
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error('Shader compile error: ' + gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  _createProgram(vsSrc, fsSrc) {
+    const gl = this.gl;
+    const p = gl.createProgram();
+    gl.attachShader(p, this._compileShader(vsSrc, gl.VERTEX_SHADER));
+    gl.attachShader(p, this._compileShader(fsSrc, gl.FRAGMENT_SHADER));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error('Program link error: ' + gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  _initShaders() {
+    // 1. Sky Dome Shader (screen-aligned raycast sky with Sun, Moon, Twinkling Stars)
+    const skyVS = `
+      attribute vec2 aPos;
+      varying vec2 vNDC;
+      void main() {
+        vNDC = aPos;
+        gl_Position = vec4(aPos, 0.999, 1.0);
+      }
+    `;
+    const skyFS = `
+      precision highp float;
+      varying vec2 vNDC;
+      uniform vec3 uCamForward;
+      uniform vec3 uCamRight;
+      uniform vec3 uCamUp;
+      uniform float uTanHalfFov;
+      uniform float uAspect;
+      uniform float uNightFactor;
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uMoonDir;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(234.34, 435.345));
+        p += dot(p, p + 34.23);
+        return fract(p.x * p.y);
+      }
+
+      void main() {
+        vec3 ray = normalize(
+          uCamForward +
+          uCamRight * (vNDC.x * uAspect * uTanHalfFov) +
+          uCamUp * (vNDC.y * uTanHalfFov)
+        );
+        float h = clamp(ray.y, -0.2, 1.0);
+        float horizon = smoothstep(-0.05, 0.42, h);
+
+        // Day sky gradient
+        vec3 dayZenith = vec3(0.16, 0.46, 0.84);
+        vec3 dayHorizon = vec3(0.70, 0.85, 0.96);
+        vec3 daySky = mix(dayHorizon, dayZenith, pow(max(h, 1e-4), 0.65));
+
+        // Sun glow
+        float sunDot = max(dot(ray, normalize(uSunDir)), 0.0);
+        daySky += vec3(1.0, 0.90, 0.68) * pow(sunDot, 10.0) * 0.30;
+        daySky += vec3(1.0, 0.97, 0.88) * smoothstep(0.9975, 0.9994, sunDot) * 1.1;
+
+        // Night sky gradient
+        vec3 nightZenith = vec3(0.02, 0.04, 0.11);
+        vec3 nightHorizon = vec3(0.08, 0.13, 0.24);
+        vec3 nightSky = mix(nightHorizon, nightZenith, pow(max(h, 1e-4), 0.6));
+
+        // Stars
+        if (h > 0.01 && uNightFactor > 0.02) {
+          vec2 uv = vec2(atan(ray.z, ray.x) * 38.0, asin(clamp(ray.y, -1.0, 1.0)) * 38.0);
+          vec2 cell = floor(uv);
+          vec2 f = fract(uv) - 0.5;
+          float rnd = hash21(cell);
+          if (rnd > 0.91) {
+            float d = length(f - (vec2(rnd, fract(rnd * 13.7)) - 0.5) * 0.55);
+            float twinkle = 0.65 + 0.35 * sin(uTime * (2.0 + rnd * 4.0) + rnd * 40.0);
+            float star = smoothstep(0.13, 0.01, d) * twinkle * smoothstep(0.01, 0.22, h);
+            nightSky += vec3(0.85, 0.92, 1.0) * star * 0.95;
+          }
+        }
+
+        // Moon disc & halo
+        float moonDot = max(dot(ray, normalize(uMoonDir)), 0.0);
+        nightSky += vec3(0.35, 0.45, 0.65) * pow(moonDot, 18.0) * 0.25;
+        nightSky += vec3(0.94, 0.96, 1.0) * smoothstep(0.9982, 0.9992, moonDot) * 0.95;
+
+        vec3 sky = mix(daySky, nightSky, uNightFactor);
+        // Below horizon softens into atmospheric fog color
+        vec3 fogBase = mix(dayHorizon, nightHorizon, uNightFactor);
+        sky = mix(fogBase, sky, smoothstep(-0.08, 0.04, ray.y));
+        gl_FragColor = vec4(sky, 1.0);
+      }
+    `;
+    this.skyProg = this._createProgram(skyVS, skyFS);
+    this.skyLoc = {
+      aPos: this.gl.getAttribLocation(this.skyProg, 'aPos'),
+      uCamForward: this.gl.getUniformLocation(this.skyProg, 'uCamForward'),
+      uCamRight: this.gl.getUniformLocation(this.skyProg, 'uCamRight'),
+      uCamUp: this.gl.getUniformLocation(this.skyProg, 'uCamUp'),
+      uTanHalfFov: this.gl.getUniformLocation(this.skyProg, 'uTanHalfFov'),
+      uAspect: this.gl.getUniformLocation(this.skyProg, 'uAspect'),
+      uNightFactor: this.gl.getUniformLocation(this.skyProg, 'uNightFactor'),
+      uTime: this.gl.getUniformLocation(this.skyProg, 'uTime'),
+      uSunDir: this.gl.getUniformLocation(this.skyProg, 'uSunDir'),
+      uMoonDir: this.gl.getUniformLocation(this.skyProg, 'uMoonDir')
+    };
+
+    // 2. Main World Shader (Terrain, Landmarks, Buildings, Boats)
+    const worldVS = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      attribute vec3 aColor;
+      attribute float aEmissive;
+      attribute float aSpec;
+      uniform mat4 uMVP;
+      uniform mat4 uModel;
+      uniform mat3 uNormalMat;
+      varying vec3 vColor;
+      varying vec3 vNorm;
+      varying vec3 vWorldPos;
+      varying float vEmissive;
+      varying float vSpec;
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        gl_Position = uMVP * vec4(aPos, 1.0);
+        vWorldPos = wp.xyz;
+        vNorm = normalize(uNormalMat * aNorm);
+        vColor = aColor;
+        vEmissive = aEmissive;
+        vSpec = aSpec;
+      }
+    `;
+    const worldFS = `
+      precision highp float;
+      varying vec3 vColor;
+      varying vec3 vNorm;
+      varying vec3 vWorldPos;
+      varying float vEmissive;
+      varying float vSpec;
+
+      uniform vec3 uEyePos;
+      uniform vec3 uLightDir;
+      uniform vec3 uLightColor;
+      uniform vec3 uSkyAmbient;
+      uniform vec3 uGroundAmbient;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
+      uniform float uNightFactor;
+      uniform float uEmissiveBoost;
+
+      void main() {
+        vec3 n = normalize(vNorm);
+        vec3 l = normalize(uLightDir);
+        vec3 v = normalize(uEyePos - vWorldPos);
+        vec3 h = normalize(l + v);
+
+        float hemi = n.y * 0.5 + 0.5;
+        vec3 ambient = mix(uGroundAmbient, uSkyAmbient, hemi);
+        float diff = max(dot(n, l), 0.0);
+
+        float shininess = mix(14.0, 64.0, clamp(vSpec, 0.0, 1.0));
+        float specTerm = pow(max(dot(n, h), 0.0), shininess) * vSpec * (0.48 - 0.16 * uNightFactor);
+
+        vec3 lit = vColor * (ambient + uLightColor * diff) + uLightColor * specTerm;
+
+        // Emissive contribution: strong night illumination + subtle daytime accent for beacons/LEDs
+        float dayEm = max(0.0, vEmissive - 0.72) * 0.65;
+        float nightEm = vEmissive * (1.05 + uEmissiveBoost);
+        float emStrength = mix(dayEm, nightEm, uNightFactor);
+        lit += vColor * emStrength;
+
+        float dist = length(vWorldPos - uEyePos);
+        float fog = clamp(1.0 - exp(-dist * uFogDensity), 0.0, 0.82);
+        vec3 col = mix(lit, uFogColor, fog);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+    this.worldProg = this._createProgram(worldVS, worldFS);
+    this.worldLoc = {
+      aPos: this.gl.getAttribLocation(this.worldProg, 'aPos'),
+      aNorm: this.gl.getAttribLocation(this.worldProg, 'aNorm'),
+      aColor: this.gl.getAttribLocation(this.worldProg, 'aColor'),
+      aEmissive: this.gl.getAttribLocation(this.worldProg, 'aEmissive'),
+      aSpec: this.gl.getAttribLocation(this.worldProg, 'aSpec'),
+      uMVP: this.gl.getUniformLocation(this.worldProg, 'uMVP'),
+      uModel: this.gl.getUniformLocation(this.worldProg, 'uModel'),
+      uNormalMat: this.gl.getUniformLocation(this.worldProg, 'uNormalMat'),
+      uEyePos: this.gl.getUniformLocation(this.worldProg, 'uEyePos'),
+      uLightDir: this.gl.getUniformLocation(this.worldProg, 'uLightDir'),
+      uLightColor: this.gl.getUniformLocation(this.worldProg, 'uLightColor'),
+      uSkyAmbient: this.gl.getUniformLocation(this.worldProg, 'uSkyAmbient'),
+      uGroundAmbient: this.gl.getUniformLocation(this.worldProg, 'uGroundAmbient'),
+      uFogColor: this.gl.getUniformLocation(this.worldProg, 'uFogColor'),
+      uFogDensity: this.gl.getUniformLocation(this.worldProg, 'uFogDensity'),
+      uNightFactor: this.gl.getUniformLocation(this.worldProg, 'uNightFactor'),
+      uEmissiveBoost: this.gl.getUniformLocation(this.worldProg, 'uEmissiveBoost')
+    };
+
+    // 3. Water Surface Shader
+    const waterVS = `
+      attribute vec3 aPos;
+      attribute float aDepth;
+      uniform mat4 uVP;
+      uniform float uTime;
+      uniform float uShowWater;
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      varying float vDepth;
+      void main() {
+        float waveMask = smoothstep(0.1, 1.2, aDepth) * uShowWater;
+        float w1 = sin(aPos.x * 0.42 + uTime * 1.9 + aPos.z * 0.18);
+        float w2 = cos(aPos.z * 0.36 - uTime * 1.5 + aPos.x * 0.14);
+        float h = (w1 * 0.055 + w2 * 0.04) * waveMask;
+
+        float dHx = (0.42 * cos(aPos.x * 0.42 + uTime * 1.9 + aPos.z * 0.18) * 0.055
+                   - 0.14 * sin(aPos.z * 0.36 - uTime * 1.5 + aPos.x * 0.14) * 0.04) * waveMask;
+        float dHz = (0.18 * cos(aPos.x * 0.42 + uTime * 1.9 + aPos.z * 0.18) * 0.055
+                   - 0.36 * sin(aPos.z * 0.36 - uTime * 1.5 + aPos.x * 0.14) * 0.04) * waveMask;
+
+        vec3 wp = vec3(aPos.x, aPos.y + h, aPos.z);
+        gl_Position = uVP * vec4(wp, 1.0);
+        vWorldPos = wp;
+        vNorm = normalize(vec3(-dHx, 1.0, -dHz));
+        vDepth = aDepth;
+      }
+    `;
+    const waterFS = `
+      precision highp float;
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      varying float vDepth;
+      uniform vec3 uEyePos;
+      uniform float uTime;
+      uniform float uShowWater;
+      uniform float uNightFactor;
+      uniform vec3 uLightDir;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
+
+      void main() {
+        vec3 n = normalize(vNorm);
+        // Micro-ripples in fragment normal when uShowWater == 1
+        if (uShowWater > 0.5) {
+          float rippleMask = smoothstep(0.08, 0.9, vDepth);
+          float rx = cos(vWorldPos.x * 1.9 + uTime * 2.6) * sin(vWorldPos.z * 1.3 - uTime * 1.8) * 0.045 * rippleMask;
+          float rz = sin(vWorldPos.z * 2.1 + uTime * 2.2) * cos(vWorldPos.x * 1.2 + uTime * 1.4) * 0.045 * rippleMask;
+          n = normalize(vec3(n.x + rx, n.y, n.z + rz));
+        }
+
+        vec3 v = normalize(uEyePos - vWorldPos);
+        vec3 l = normalize(uLightDir);
+        vec3 h = normalize(l + v);
+
+        // Day & Night water palette (shallow turquoise -> deep blue)
+        vec3 dayShallow = vec3(0.16, 0.58, 0.72);
+        vec3 dayDeep = vec3(0.04, 0.25, 0.52);
+        vec3 nightShallow = vec3(0.05, 0.16, 0.26);
+        vec3 nightDeep = vec3(0.02, 0.07, 0.16);
+
+        float depthT = smoothstep(0.05, 2.8, vDepth);
+        vec3 waterCol = mix(
+          mix(dayShallow, dayDeep, depthT),
+          mix(nightShallow, nightDeep, depthT),
+          uNightFactor
+        );
+
+        // Fresnel sky reflection
+        float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+        vec3 skyRefl = mix(vec3(0.62, 0.82, 0.96), vec3(0.08, 0.14, 0.28), uNightFactor);
+        waterCol = mix(waterCol, skyRefl, fresnel * 0.52);
+
+        // Specular sun/moon glitter
+        float spec = pow(max(dot(n, h), 0.0), 110.0) * uShowWater;
+        vec3 specCol = mix(vec3(1.0, 0.95, 0.82), vec3(0.70, 0.80, 1.0), uNightFactor);
+        waterCol += specCol * spec * mix(0.85, 0.45, uNightFactor);
+
+        // Shore surf foam along shallow coastal water
+        if (uShowWater > 0.5 && vDepth > 0.02 && vDepth < 0.85) {
+          float foamBand = sin(vDepth * 16.0 - uTime * 2.8 + sin(vWorldPos.z * 0.25) * 1.4);
+          float foam = smoothstep(0.35, 0.95, foamBand) * (1.0 - smoothstep(0.15, 0.85, vDepth));
+          vec3 foamCol = mix(vec3(0.92, 0.97, 1.0), vec3(0.35, 0.48, 0.62), uNightFactor);
+          waterCol = mix(waterCol, foamCol, foam * 0.58);
+        }
+
+        // Subtle night city reflections on the river
+        if (uNightFactor > 0.05 && abs(vWorldPos.x - 4.0) < 16.0 && abs(vWorldPos.z) < 42.0) {
+          float cityGlow = 0.5 + 0.5 * sin(vWorldPos.z * 0.55 + uTime * 1.7 + n.x * 12.0);
+          waterCol += vec3(0.24, 0.14, 0.04) * cityGlow * uNightFactor * 0.45 * uShowWater;
+        }
+
+        float dist = length(vWorldPos - uEyePos);
+        float fog = clamp(1.0 - exp(-dist * uFogDensity), 0.0, 0.82);
+        waterCol = mix(waterCol, uFogColor, fog);
+
+        float alpha = mix(0.58, 0.93, smoothstep(0.0, 1.1, vDepth));
+        gl_FragColor = vec4(waterCol, alpha);
+      }
+    `;
+    this.waterProg = this._createProgram(waterVS, waterFS);
+    this.waterLoc = {
+      aPos: this.gl.getAttribLocation(this.waterProg, 'aPos'),
+      aDepth: this.gl.getAttribLocation(this.waterProg, 'aDepth'),
+      uVP: this.gl.getUniformLocation(this.waterProg, 'uVP'),
+      uEyePos: this.gl.getUniformLocation(this.waterProg, 'uEyePos'),
+      uTime: this.gl.getUniformLocation(this.waterProg, 'uTime'),
+      uShowWater: this.gl.getUniformLocation(this.waterProg, 'uShowWater'),
+      uNightFactor: this.gl.getUniformLocation(this.waterProg, 'uNightFactor'),
+      uLightDir: this.gl.getUniformLocation(this.waterProg, 'uLightDir'),
+      uFogColor: this.gl.getUniformLocation(this.waterProg, 'uFogColor'),
+      uFogDensity: this.gl.getUniformLocation(this.waterProg, 'uFogDensity')
+    };
+  }
+
+  _initSkyQuad() {
+    const gl = this.gl;
+    this.skyQuadBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.skyQuadBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  }
+
+  createWaterBuffer(positions, depths, indices) {
+    const gl = this.gl;
+    const wb = {
+      vBuf: gl.createBuffer(),
+      dBuf: gl.createBuffer(),
+      iBuf: gl.createBuffer(),
+      count: indices.length,
+      vCount: positions.length / 3
+    };
+    gl.bindBuffer(gl.ARRAY_BUFFER, wb.vBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, wb.dBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(depths), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wb.iBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+    return wb;
+  }
+
+  drawSky(eye, target, fov, aspect, nightFactor, time) {
+    const gl = this.gl;
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+
+    const fwd = v3Normalize(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]);
+    const right = v3Normalize(...v3Cross(fwd[0], fwd[1], fwd[2], 0, 1, 0));
+    const up = v3Normalize(...v3Cross(right[0], right[1], right[2], fwd[0], fwd[1], fwd[2]));
+
+    gl.useProgram(this.skyProg);
+    gl.uniform3fv(this.skyLoc.uCamForward, fwd);
+    gl.uniform3fv(this.skyLoc.uCamRight, right);
+    gl.uniform3fv(this.skyLoc.uCamUp, up);
+    gl.uniform1f(this.skyLoc.uTanHalfFov, tan(fov * 0.5));
+    gl.uniform1f(this.skyLoc.uAspect, aspect);
+    gl.uniform1f(this.skyLoc.uNightFactor, nightFactor);
+    gl.uniform1f(this.skyLoc.uTime, time);
+    gl.uniform3f(this.skyLoc.uSunDir, 0.55, 0.52, -0.35);
+    gl.uniform3f(this.skyLoc.uMoonDir, -0.45, 0.48, -0.52);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.skyQuadBuf);
+    gl.enableVertexAttribArray(this.skyLoc.aPos);
+    gl.vertexAttribPointer(this.skyLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.drawCalls++;
+  }
+
+  beginWorldPass(eye, nightFactor) {
+    const gl = this.gl;
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+
+    gl.useProgram(this.worldProg);
+    const L = this.worldLoc;
+
+    const lx = lerp(0.55, -0.35, nightFactor);
+    const ly = lerp(0.76, 0.58, nightFactor);
+    const lz = lerp(-0.35, -0.48, nightFactor);
+
+    gl.uniform3fv(L.uEyePos, eye);
+    gl.uniform3f(L.uLightDir, lx, ly, lz);
+    gl.uniform3f(L.uLightColor, lerp(1.05, 0.42, nightFactor), lerp(0.98, 0.52, nightFactor), lerp(0.88, 0.78, nightFactor));
+    gl.uniform3f(L.uSkyAmbient, lerp(0.46, 0.14, nightFactor), lerp(0.54, 0.18, nightFactor), lerp(0.66, 0.30, nightFactor));
+    gl.uniform3f(L.uGroundAmbient, lerp(0.28, 0.08, nightFactor), lerp(0.27, 0.09, nightFactor), lerp(0.25, 0.14, nightFactor));
+    gl.uniform3f(L.uFogColor, lerp(0.70, 0.08, nightFactor), lerp(0.85, 0.13, nightFactor), lerp(0.96, 0.24, nightFactor));
+    gl.uniform1f(L.uFogDensity, lerp(0.0020, 0.0026, nightFactor));
+    gl.uniform1f(L.uNightFactor, nightFactor);
+    gl.uniform1f(L.uEmissiveBoost, 0.0);
+  }
+
+  drawChunks(chunks, modelMat, vpMat, emissiveBoost = 0.0) {
+    const gl = this.gl;
+    const L = this.worldLoc;
+    const mvp = mat4Multiply(vpMat, modelMat);
+    const nMat = mat3NormalFromMat4(modelMat);
+    gl.uniformMatrix4fv(L.uMVP, false, mvp);
+    gl.uniformMatrix4fv(L.uModel, false, modelMat);
+    gl.uniformMatrix3fv(L.uNormalMat, false, nMat);
+    gl.uniform1f(L.uEmissiveBoost, emissiveBoost);
+
+    for (let i = 0; i < chunks.length; i++) {
+      const c = chunks[i];
+      gl.bindBuffer(gl.ARRAY_BUFFER, c.vBuf);
+      gl.enableVertexAttribArray(L.aPos);
+      gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, c.nBuf);
+      gl.enableVertexAttribArray(L.aNorm);
+      gl.vertexAttribPointer(L.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, c.cBuf);
+      gl.enableVertexAttribArray(L.aColor);
+      gl.vertexAttribPointer(L.aColor, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, c.eBuf);
+      gl.enableVertexAttribArray(L.aEmissive);
+      gl.vertexAttribPointer(L.aEmissive, 1, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, c.sBuf);
+      gl.enableVertexAttribArray(L.aSpec);
+      gl.vertexAttribPointer(L.aSpec, 1, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c.iBuf);
+      gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_SHORT, 0);
+      this.drawCalls++;
+    }
+  }
+
+  drawWaterChunks(waterChunks, vpMat, eye, time, showWater, nightFactor) {
+    const gl = this.gl;
+    const L = this.waterLoc;
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+
+    gl.useProgram(this.waterProg);
+    gl.uniformMatrix4fv(L.uVP, false, vpMat);
+    gl.uniform3fv(L.uEyePos, eye);
+    gl.uniform1f(L.uTime, time);
+    gl.uniform1f(L.uShowWater, showWater ? 1.0 : 0.0);
+    gl.uniform1f(L.uNightFactor, nightFactor);
+
+    const lx = lerp(0.55, -0.35, nightFactor);
+    const ly = lerp(0.76, 0.58, nightFactor);
+    const lz = lerp(-0.35, -0.48, nightFactor);
+    gl.uniform3f(L.uLightDir, lx, ly, lz);
+    gl.uniform3f(L.uFogColor, lerp(0.70, 0.08, nightFactor), lerp(0.85, 0.13, nightFactor), lerp(0.96, 0.24, nightFactor));
+    gl.uniform1f(L.uFogDensity, lerp(0.0020, 0.0026, nightFactor));
+
+    for (let i = 0; i < waterChunks.length; i++) {
+      const wb = waterChunks[i];
+      gl.bindBuffer(gl.ARRAY_BUFFER, wb.vBuf);
+      gl.enableVertexAttribArray(L.aPos);
+      gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, wb.dBuf);
+      gl.enableVertexAttribArray(L.aDepth);
+      gl.vertexAttribPointer(L.aDepth, 1, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wb.iBuf);
+      gl.drawElements(gl.TRIANGLES, wb.count, gl.UNSIGNED_SHORT, 0);
+      this.drawCalls++;
+    }
+
+    // Restore GL state cleanly
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.CULL_FACE);
+  }
+}
+
+
+// === world.js ===
+// ===================== TERRAIN, WATER, ROADS, CITY FABRIC & BOATS =====================
+
+function buildTerrainBatch(gl) {
+  const batch = new MeshBatch(gl);
+  const nx = 180, nz = 150;
+  const minX = -130, maxX = 110;
+  const minZ = -100, maxZ = 100;
+  const dx = (maxX - minX) / nx;
+  const dz = (maxZ - minZ) / nz;
+
+  const pos = [];
+  const norm = [];
+  const col = [];
+  const em = [];
+  const spec = [];
+  const idx = [];
+
+  for (let iz = 0; iz <= nz; iz++) {
+    const z = minZ + iz * dz;
+    const coastX = coastlineX(z);
+    const rcX = riverCenterX(z);
+    const rHW = riverHalfWidth(z);
+
+    for (let ix = 0; ix <= nx; ix++) {
+      const x = minX + ix * dx;
+      const y = getTerrainHeight(x, z);
+
+      // Finite-difference normal
+      const eps = 0.65;
+      const hL = getTerrainHeight(x - eps, z);
+      const hR = getTerrainHeight(x + eps, z);
+      const hD = getTerrainHeight(x, z - eps);
+      const hU = getTerrainHeight(x, z + eps);
+      const n = v3Normalize(hL - hR, 2.0 * eps, hD - hU);
+
+      pos.push(x, y, z);
+      norm.push(n[0], n[1], n[2]);
+
+      // Vertex coloring
+      const dRiver = abs(x - rcX);
+      const slope = 1.0 - n[1];
+      let r = 0.34, g = 0.50, b = 0.28;
+      let sp = 0.05;
+
+      if (y <= 0.02) {
+        // Underwater bed
+        r = 0.28; g = 0.36; b = 0.34;
+      } else if (z >= -28.0 && (coastX - x) < 4.8 && dRiver > rHW) {
+        // Sandy My Khe & Non Nuoc beach
+        const sandT = 1.0 - smoothstep(1.8, 4.8, coastX - x);
+        const urbanGrass = [0.35, 0.52, 0.30];
+        const sandCol = [0.90, 0.82, 0.62];
+        r = lerp(urbanGrass[0], sandCol[0], sandT);
+        g = lerp(urbanGrass[1], sandCol[1], sandT);
+        b = lerp(urbanGrass[2], sandCol[2], sandT);
+        sp = 0.08 * sandT;
+      } else if (z >= -36.0 && dRiver < rHW + 1.35) {
+        // Concrete riverbank quay wall
+        r = 0.62; g = 0.64; b = 0.66;
+        sp = 0.12;
+      } else if (y > 2.0 || slope > 0.12) {
+        // Mountains (Son Tra & Ba Na Hills)
+        const rockT = smoothstep(0.08, 0.28, slope);
+        const forestNoise = fbm2(x * 0.09, z * 0.09, 3);
+        const forestR = lerp(0.16, 0.27, forestNoise);
+        const forestG = lerp(0.38, 0.52, forestNoise);
+        const forestB = lerp(0.17, 0.24, forestNoise);
+        const rockR = 0.46, rockG = 0.44, rockB = 0.40;
+        r = lerp(forestR, rockR, rockT);
+        g = lerp(forestG, rockG, rockT);
+        b = lerp(forestB, rockB, rockT);
+      } else {
+        // Urban coastal plain
+        const inCity = (x > -42 && x < coastX - 4.5 && z > -42 && z < 55);
+        const patch = fbm2(x * 0.11 + 4.0, z * 0.11 - 2.0, 2);
+        if (inCity) {
+          r = lerp(0.33, 0.44, patch);
+          g = lerp(0.49, 0.48, patch);
+          b = lerp(0.28, 0.40, patch);
+        } else {
+          r = lerp(0.26, 0.36, patch);
+          g = lerp(0.47, 0.55, patch);
+          b = lerp(0.23, 0.29, patch);
+        }
+      }
+
+      col.push(r, g, b);
+      em.push(0.0);
+      spec.push(sp);
+    }
+  }
+
+  const stride = nx + 1;
+  for (let iz = 0; iz < nz; iz++) {
+    for (let ix = 0; ix < nx; ix++) {
+      const a = iz * stride + ix;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      idx.push(a, c, d, a, d, b);
+    }
+  }
+
+  batch.addGeometry(pos, norm, col, em, spec, idx);
+  return batch.finalize();
+}
+
+function buildWaterChunks(renderer) {
+  const chunks = [];
+
+  // Helper to build a grid chunk <= 64k vertices
+  function makeWaterGrid(minX, maxX, minZ, maxZ, nx, nz) {
+    const pos = [];
+    const depth = [];
+    const idx = [];
+    const dx = (maxX - minX) / nx;
+    const dz = (maxZ - minZ) / nz;
+    for (let iz = 0; iz <= nz; iz++) {
+      const z = minZ + iz * dz;
+      for (let ix = 0; ix <= nx; ix++) {
+        const x = minX + ix * dx;
+        let d = 0.0;
+        if (x < -48.0) {
+          d = 0.0;
+        } else {
+          const th = getTerrainHeight(x, z);
+          d = max(0.0, -th);
+        }
+        // Only emit ocean depth outside terrain bounds in sea/bay directions
+        if (x > 110.0 || z < -100.0 || (z > 100.0 && x > 10.0)) {
+          if (x > 40.0 || z < -75.0) d = max(d, 3.2);
+        }
+        pos.push(x, 0.0, z);
+        depth.push(d);
+      }
+    }
+    const stride = nx + 1;
+    for (let iz = 0; iz < nz; iz++) {
+      for (let ix = 0; ix < nx; ix++) {
+        const a = iz * stride + ix;
+        const b = a + 1;
+        const c = a + stride;
+        const d = c + 1;
+        // Skip quads that are completely dry far inland so we don't waste fillrate
+        if (depth[a] <= 0.001 && depth[b] <= 0.001 && depth[c] <= 0.001 && depth[d] <= 0.001) {
+          continue;
+        }
+        idx.push(a, c, d, a, d, b);
+      }
+    }
+    if (idx.length > 0) {
+      chunks.push(renderer.createWaterBuffer(pos, depth, idx));
+    }
+  }
+
+  // High-res inner water grid (136 x 116 = 16,029 verts)
+  makeWaterGrid(-130, 110, -100, 100, 136, 116);
+  // Outer sea horizon extensions (east, north, southeast)
+  makeWaterGrid(110, 240, -220, 220, 24, 48);
+  makeWaterGrid(-130, 110, -220, -100, 40, 24);
+  makeWaterGrid(20, 110, 100, 220, 24, 24);
+
+  return chunks;
+}
+
+// Track road rectangles / corridors so buildings don't spawn on top of roads
+const ROAD_CORRIDORS = [];
+
+function isNearRoad(x, z, margin = 1.6) {
+  for (let i = 0; i < ROAD_CORRIDORS.length; i++) {
+    const seg = ROAD_CORRIDORS[i];
+    // Distance from point (x, z) to 2D segment (x0,z0)-(x1,z1)
+    const vx = seg.x1 - seg.x0, vz = seg.z1 - seg.z0;
+    const wx = x - seg.x0, wz = z - seg.z0;
+    const lenSq = vx * vx + vz * vz || 1;
+    const t = clamp((wx * vx + wz * vz) / lenSq, 0, 1);
+    const px = seg.x0 + t * vx, pz = seg.z0 + t * vz;
+    const d = sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
+    if (d < seg.halfW + margin) return true;
+  }
+  return false;
+}
+
+function addRoadStrip(batch, points, width, addLamps = true) {
+  const asphalt = [0.24, 0.25, 0.28];
+  const curb = [0.66, 0.67, 0.68];
+  const stripe = [0.92, 0.88, 0.65];
+  const lampPost = [0.32, 0.34, 0.38];
+  const lampGlow = [1.0, 0.86, 0.52];
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i], p1 = points[i + 1];
+    ROAD_CORRIDORS.push({ x0: p0[0], z0: p0[1], x1: p1[0], z1: p1[1], halfW: width * 0.5 });
+
+    const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+    const len = sqrt(dx * dx + dz * dz);
+    if (len < 0.05) continue;
+    const mx = (p0[0] + p1[0]) * 0.5;
+    const mz = (p0[1] + p1[1]) * 0.5;
+    const h0 = getTerrainHeight(p0[0], p0[1]);
+    const h1 = getTerrainHeight(p1[0], p1[1]);
+    const my = (h0 + h1) * 0.5 + 0.07;
+    const yaw = -Math.atan2(dz, dx);
+    const pitch = Math.atan2(h1 - h0, len);
+
+    let m = mat4();
+    m = mat4Translate(m, mx, my, mz);
+    m = mat4RotateY(m, yaw);
+    m = mat4RotateZ(m, pitch);
+
+    batch.addBox(len + 0.15, 0.10, width, asphalt, m, 0.0, 0.12);
+    // Sidewalk curbs
+    const mC1 = mat4Translate(m, 0, 0.03, width * 0.5 + 0.12);
+    batch.addBox(len + 0.15, 0.12, 0.22, curb, mC1, 0.0, 0.05);
+    const mC2 = mat4Translate(m, 0, 0.03, -width * 0.5 - 0.12);
+    batch.addBox(len + 0.15, 0.12, 0.22, curb, mC2, 0.0, 0.05);
+
+    // Dashed centerline
+    if (len > 1.2) {
+      const mS = mat4Translate(m, 0, 0.06, 0);
+      batch.addBox(len * 0.55, 0.02, 0.14, stripe, mS, 0.08, 0.1);
+    }
+
+    // Streetlamps every ~2 segments
+    if (addLamps && i % 2 === 0) {
+      const side = (i % 4 === 0) ? 1 : -1;
+      const lx = mx - (dz / len) * (width * 0.5 + 0.25) * side;
+      const lz = mz + (dx / len) * (width * 0.5 + 0.25) * side;
+      const ly = getTerrainHeight(lx, lz);
+      if (ly > 0.35 && !isInsideLandmarkAABB(lx, lz, 0.4)) {
+        batch.addCylinder(0.05, 0.07, 1.3, 6, lampPost, makeTransform(lx, ly + 0.65, lz), 0.0, 0.3);
+        batch.addSphere(0.14, 6, 4, lampGlow, makeTransform(lx, ly + 1.35, lz), 0.95, 0.5);
+      }
+    }
+  }
+}
+
+function buildUrbanContextBatch(gl) {
+  const batch = new MeshBatch(gl);
+  const rng = makeRng(20260519);
+
+  // 1. Road Network
+  // Bach Dang (West Riverfront)
+  const bachDangPts = [];
+  for (let z = -38; z <= 42; z += 3.5) {
+    const x = riverCenterX(z) - riverHalfWidth(z) - 2.3;
+    bachDangPts.push([x, z]);
+  }
+  addRoadStrip(batch, bachDangPts, 1.85, true);
+
+  // Tran Hung Dao (East Riverfront) — stops at z = -26 before Son Tra cliff
+  const tranHungDaoPts = [];
+  for (let z = -26; z <= 42; z += 3.5) {
+    const x = riverCenterX(z) + riverHalfWidth(z) + 2.3;
+    tranHungDaoPts.push([x, z]);
+  }
+  addRoadStrip(batch, tranHungDaoPts, 1.85, true);
+
+  // Vo Nguyen Giap (Coastal Boulevard) — routed strictly west of my_khe_beach (minX=34.5) and east of marble_mountains (maxX=48.0)
+  const voNguyenGiapPts = [];
+  for (let z = -26; z <= 72; z += 4.0) {
+    let x;
+    if (z <= 34) {
+      x = min(coastlineX(z) - 7.8, 33.0);
+    } else if (z < 46) {
+      const t = smoothstep(34, 46, z);
+      x = lerp(33.0, coastlineX(z) - 2.8, t);
+    } else {
+      x = coastlineX(z) - 2.8;
+    }
+    voNguyenGiapPts.push([x, z]);
+  }
+  addRoadStrip(batch, voNguyenGiapPts, 2.0, true);
+
+  // Le Duan / Pham Van Dong (z = -22)
+  const leDuanW = [];
+  for (let x = -42; x <= -5.5; x += 4.5) leDuanW.push([x, -22.0]);
+  addRoadStrip(batch, leDuanW, 1.85, true);
+  const phamVanDongE = [];
+  for (let x = 9.8; x <= 33.0; x += 4.5) phamVanDongE.push([x, -22.0]);
+  if (phamVanDongE[phamVanDongE.length - 1][0] < 33.0) phamVanDongE.push([33.0, -22.0]);
+  addRoadStrip(batch, phamVanDongE, 1.85, true);
+
+  // Nguyen Van Linh / Vo Van Kiet (z = 0)
+  const nvlW = [];
+  for (let x = -42; x <= -3.5; x += 4.5) nvlW.push([x, 0.0]);
+  addRoadStrip(batch, nvlW, 2.1, true);
+  const vvkE = [];
+  for (let x = 11.8; x <= 33.0; x += 4.5) vvkE.push([x, 0.0]);
+  if (vvkE[vvkE.length - 1][0] < 33.0) vvkE.push([33.0, 0.0]);
+  addRoadStrip(batch, vvkE, 2.1, true);
+
+  // Duy Tan / Nguyen Van Thoai (z = 24)
+  const duyTanW = [];
+  for (let x = -42; x <= -1.8; x += 4.5) duyTanW.push([x, 24.0]);
+  addRoadStrip(batch, duyTanW, 1.85, true);
+  const nvtE = [];
+  for (let x = 13.8; x <= 33.0; x += 4.5) nvtE.push([x, 24.0]);
+  if (nvtE[nvtE.length - 1][0] < 33.0) nvtE.push([33.0, 24.0]);
+  addRoadStrip(batch, nvtE, 1.85, true);
+
+  // Tran Phu / 2 Thang 9 N-S downtown avenue (terminates at z=31 cleanly outside asia_park)
+  const tranPhuPts = [];
+  for (let z = -25; z <= 31; z += 4.0) tranPhuPts.push([-18.4, z]);
+  addRoadStrip(batch, tranPhuPts, 1.65, true);
+
+  // Nguyen Tat Thanh / Bayfront NW avenue
+  const bayPts = [];
+  for (let z = -34; z >= -74; z -= 4.0) {
+    const x = riverCenterX(z) - riverHalfWidth(z) - 2.4;
+    bayPts.push([x, z]);
+  }
+  addRoadStrip(batch, bayPts, 1.75, true);
+
+  // Son Tra scenic road ascending gently along western hillside toward Linh Ung Pagoda
+  const sonTraPts = [
+    [33.0, -26.0],
+    [34.5, -31.0],
+    [39.0, -38.0],
+    [44.5, -45.5],
+    [48.5, -51.0]
+  ];
+  addRoadStrip(batch, sonTraPts, 1.35, false);
+
+  // Ba Na Hills approach road (from West plain x=-42, z=15 to foothill cable station x=-65, z=21)
+  const banaApproachPts = [];
+  for (let i = 0; i <= 7; i++) {
+    const t = i / 7;
+    const x = lerp(-42, -65, t);
+    const z = 14.0 + t * 7.0 + sin(t * PI) * 2.5;
+    banaApproachPts.push([x, z]);
+  }
+  addRoadStrip(batch, banaApproachPts, 1.4, false);
+
+  // Ba Na Cable Car line (towers + suspended steel cable from foothill station (-65, 21) to plateau (-93, 22))
+  const cableStart = [-65.0, getTerrainHeight(-65.0, 21.0) + 2.2, 21.0];
+  const cableMid1 = [-74.0, getTerrainHeight(-74.0, 21.3) + 4.8, 21.3];
+  const cableMid2 = [-83.5, getTerrainHeight(-83.5, 21.6) + 5.2, 21.6];
+  const cableEnd = [-93.5, 24.0 + 2.6, 22.0];
+  // Foothill base station
+  const baseY = getTerrainHeight(-65.0, 21.0);
+  batch.addBox(4.2, 2.8, 3.6, [0.76, 0.72, 0.66], makeTransform(-65.0, baseY + 1.1, 21.0), 0.0, 0.1);
+  batch.addHippedRoof(1.8, 1.5, 4.6, 4.0, 1.2, [0.68, 0.28, 0.18], makeTransform(-65.0, baseY + 3.1, 21.0), 0.0, 0.15);
+  // Cable pylons
+  [cableMid1, cableMid2].forEach((pt) => {
+    const py = getTerrainHeight(pt[0], pt[2]);
+    const h = pt[1] - py;
+    batch.addCylinder(0.18, 0.42, h + 1.0, 6, [0.55, 0.58, 0.62], makeTransform(pt[0], py + h * 0.5 - 0.5, pt[2]), 0.0, 0.35);
+    batch.addBox(0.3, 0.22, 1.8, [0.55, 0.58, 0.62], makeTransform(pt[0], pt[1], pt[2]), 0.0, 0.35);
+  });
+  const cableNodes = [cableStart, cableMid1, cableMid2, cableEnd];
+  for (let i = 0; i < cableNodes.length - 1; i++) {
+    const a = cableNodes[i], b = cableNodes[i + 1];
+    batch.addSegment([a[0], a[1], a[2] - 0.6], [b[0], b[1], b[2] - 0.6], 0.05, 0.05, 5, [0.22, 0.24, 0.28], 0.0, 0.6);
+    batch.addSegment([a[0], a[1], a[2] + 0.6], [b[0], b[1], b[2] + 0.6], 0.05, 0.05, 5, [0.22, 0.24, 0.28], 0.0, 0.6);
+    // Cable car cabin midway
+    const mx = (a[0] + b[0]) * 0.5, my = (a[1] + b[1]) * 0.5 - 0.45, mz = (a[2] + b[2]) * 0.5 + (i % 2 === 0 ? 0.6 : -0.6);
+    batch.addBox(0.75, 0.62, 0.55, [0.85, 0.28, 0.22], makeTransform(mx, my, mz), 0.35, 0.4);
+  }
+
+  // 2. Multi-Tier City Buildings (Downtown West Bank + Beachfront East Bank)
+  function addMultiTierBuilding(x, z, w, d, h, isHotel) {
+    const groundY = getTerrainHeight(x, z);
+    const yaw = (rng() - 0.5) * 0.12;
+    const baseColors = isHotel
+      ? [[0.86, 0.89, 0.94], [0.82, 0.86, 0.91], [0.90, 0.88, 0.84], [0.76, 0.83, 0.90]]
+      : [[0.78, 0.78, 0.80], [0.72, 0.74, 0.78], [0.84, 0.82, 0.76], [0.64, 0.68, 0.74], [0.82, 0.75, 0.68]];
+    const col = baseColors[floor(rng() * baseColors.length)];
+    const winCol = isHotel ? [0.62, 0.84, 1.0] : (rng() > 0.4 ? [1.0, 0.86, 0.55] : [0.65, 0.86, 0.98]);
+
+    // Podium base embedded -0.35 into ground
+    const podH = min(1.5, h * 0.24);
+    const podM = makeTransform(x, groundY + podH * 0.5 - 0.2, z, 0, yaw, 0);
+    batch.addBox(w * 1.12, podH + 0.4, d * 1.12, [col[0] * 0.85, col[1] * 0.85, col[2] * 0.88], podM, 0.0, 0.2);
+
+    // Main shaft
+    const shaftH = h - podH;
+    const shaftM = makeTransform(x, groundY + podH + shaftH * 0.5, z, 0, yaw, 0);
+    batch.addBox(w, shaftH, d, col, shaftM, 0.0, isHotel ? 0.35 : 0.2);
+
+    // Lit window bands along the tower height
+    const floors = max(2, floor(shaftH / 1.15));
+    for (let f = 0; f < floors; f++) {
+      if (rng() < 0.22) continue; // natural dark floor variation
+      const fy = groundY + podH + 0.6 + f * (shaftH / floors);
+      const wm = makeTransform(x, fy, z, 0, yaw, 0);
+      batch.addBox(w + 0.05, 0.34, d + 0.05, winCol, wm, 0.75, 0.65);
+    }
+
+    // Stepped upper crown / mechanical penthouse
+    if (h > 6.0) {
+      const crownH = 0.8 + rng() * 0.9;
+      const cm = makeTransform(x, groundY + h + crownH * 0.5, z, 0, yaw, 0);
+      batch.addBox(w * 0.62, crownH, d * 0.62, [col[0] * 0.9, col[1] * 0.92, col[2] * 0.95], cm, isHotel ? 0.25 : 0.0, 0.4);
+      if (h > 10.0) {
+        // Rooftop beacon / spire
+        batch.addCylinder(0.04, 0.08, 1.1, 6, [0.95, 0.3, 0.25], makeTransform(x, groundY + h + crownH + 0.55, z), 0.9, 0.4);
+      }
+    }
+  }
+
+  // Downtown Hai Chau blocks (strictly respecting landmark AABBs, roads, river)
+  let placed = 0;
+  for (let tries = 0; tries < 450 && placed < 72; tries++) {
+    const x = -39.0 + rng() * 32.0;
+    const z = -37.0 + rng() * 72.0;
+    if (!isDryLand(x, z, 0.50)) continue;
+    if (isInsideLandmarkAABB(x, z, 2.2)) continue;
+    if (isNearRoad(x, z, 1.45)) continue;
+    const w = 1.6 + rng() * 2.2;
+    const d = 1.6 + rng() * 2.2;
+    const distRiver = abs(x - riverCenterX(z));
+    const h = (distRiver < 16 ? 4.5 : 3.0) + rng() * (distRiver < 16 ? 9.5 : 6.5);
+    addMultiTierBuilding(x, z, w, d, h, false);
+    placed++;
+  }
+
+  // East bank & beachfront hotel/resort towers (strictly x in [15.5, 31.4], west of Vo Nguyen Giap & My Khe Beach)
+  let placedEast = 0;
+  for (let tries = 0; tries < 360 && placedEast < 46; tries++) {
+    const x = 15.5 + rng() * 15.9;
+    const z = -25.0 + rng() * 62.0;
+    if (x >= 14.5 && x <= 26.0 && abs(z) <= 6.8) continue; // Keep Dragon Head & East approach corridor clear
+    if (!isDryLand(x, z, 0.50)) continue;
+    if (isInsideLandmarkAABB(x, z, 2.2)) continue;
+    if (isNearRoad(x, z, 1.55)) continue;
+    const w = 1.9 + rng() * 2.3;
+    const d = 1.9 + rng() * 2.3;
+    const nearSea = x > 26.0;
+    const h = (nearSea ? 7.5 : 4.5) + rng() * (nearSea ? 12.0 : 7.5);
+    addMultiTierBuilding(x, z, w, d, h, nearSea);
+    placedEast++;
+  }
+
+  // 3. Greenery: Deciduous Park/Street Trees & Coastal Coconut Palms
+  function addDeciduousTree(x, z, scale = 1.0) {
+    const y = getTerrainHeight(x, z);
+    const trunkCol = [0.42, 0.28, 0.16];
+    const leafCol1 = [0.18 + rng() * 0.08, 0.48 + rng() * 0.14, 0.17];
+    const leafCol2 = [0.22 + rng() * 0.08, 0.54 + rng() * 0.12, 0.20];
+    batch.addCylinder(0.08 * scale, 0.13 * scale, 1.1 * scale, 6, trunkCol, makeTransform(x, y + 0.5 * scale, z), 0.0, 0.05);
+    batch.addSphere(0.62 * scale, 6, 5, leafCol1, makeTransform(x, y + 1.3 * scale, z), 0.0, 0.05);
+    batch.addSphere(0.46 * scale, 6, 5, leafCol2, makeTransform(x + 0.25 * scale, y + 1.55 * scale, z - 0.18 * scale), 0.0, 0.05);
+  }
+
+  function addPalmTree(x, z, scale = 1.0) {
+    const y = getTerrainHeight(x, z);
+    const lean = (rng() - 0.5) * 0.35;
+    const yaw = rng() * TAU;
+    const trunkCol = [0.48, 0.36, 0.22];
+    let px = x, py = y, pz = z;
+    const segs = 4;
+    for (let s = 0; s < segs; s++) {
+      const nextX = px + cos(yaw) * lean * 0.28 * scale;
+      const nextY = py + 0.55 * scale;
+      const nextZ = pz + sin(yaw) * lean * 0.28 * scale;
+      batch.addSegment([px, py, pz], [nextX, nextY, nextZ], (0.12 - s * 0.015) * scale, (0.10 - s * 0.015) * scale, 5, trunkCol, 0.0, 0.05);
+      px = nextX; py = nextY; pz = nextZ;
+    }
+    const frondCol = [0.16, 0.52, 0.18];
+    for (let f = 0; f < 6; f++) {
+      const fa = (f / 6) * TAU + rng() * 0.3;
+      const fm = makeTransform(px + cos(fa) * 0.45 * scale, py + 0.08 * scale, pz + sin(fa) * 0.45 * scale, 0, -fa, -0.35);
+      batch.addBox(0.95 * scale, 0.06 * scale, 0.24 * scale, frondCol, fm, 0.0, 0.08);
+    }
+  }
+
+  let treesPlaced = 0;
+  for (let tries = 0; tries < 400 && treesPlaced < 95; tries++) {
+    const x = -40.0 + rng() * 76.0;
+    const z = -38.0 + rng() * 88.0;
+    if (!isDryLand(x, z, 0.48)) continue;
+    if (isInsideLandmarkAABB(x, z, 1.4)) continue;
+    if (isNearRoad(x, z, 1.0)) continue;
+    if (x > 28.0) {
+      addPalmTree(x, z, 0.85 + rng() * 0.35);
+    } else {
+      addDeciduousTree(x, z, 0.75 + rng() * 0.45);
+    }
+    treesPlaced++;
+  }
+
+  return batch.finalize();
+}
+
+// Animated Han River Cruise Boats (built once at origin, moved via modelMat per frame)
+function buildBoats(gl) {
+  const specs = [
+    { zMin: -28, zMax: -4, speed: 1.5, phase: 0.0, dir: 1, laneOffset: -1.8, hull: [0.92, 0.94, 0.96], accent: [0.15, 0.52, 0.85] },
+    { zMin: -18, zMax: 18, speed: 1.3, phase: 2.1, dir: -1, laneOffset: 1.9, hull: [0.94, 0.90, 0.84], accent: [0.88, 0.32, 0.18] },
+    { zMin: 4, zMax: 34, speed: 1.4, phase: 4.0, dir: 1, laneOffset: -1.5, hull: [0.88, 0.92, 0.96], accent: [0.18, 0.68, 0.58] },
+    { zMin: -32, zMax: 12, speed: 1.1, phase: 1.4, dir: -1, laneOffset: 2.2, hull: [0.96, 0.94, 0.88], accent: [0.85, 0.62, 0.15] },
+    { zMin: -12, zMax: 28, speed: 1.25, phase: 3.3, dir: 1, laneOffset: 0.0, hull: [0.90, 0.92, 0.95], accent: [0.35, 0.42, 0.82] }
+  ];
+
+  return specs.map((sp) => {
+    const batch = new MeshBatch(gl);
+    // Boat oriented along +Z forward
+    batch.addBox(0.95, 0.32, 2.5, sp.hull, makeTransform(0, 0.16, 0), 0.0, 0.4);
+    // Tapered bow
+    batch.addHippedRoof(0.25, 0.45, 0.95, 0.85, 0.32, sp.hull, makeTransform(0, 0.16, 1.55, PI * 0.5, 0, 0), 0.0, 0.4);
+    // Cabin & upper deck
+    batch.addBox(0.74, 0.36, 1.55, [0.96, 0.97, 0.98], makeTransform(0, 0.48, -0.15), 0.0, 0.35);
+    batch.addBox(0.78, 0.10, 1.65, sp.accent, makeTransform(0, 0.68, -0.15), 0.35, 0.4);
+    // Glowing night cabin windows
+    batch.addBox(0.78, 0.16, 1.35, [1.0, 0.86, 0.48], makeTransform(0, 0.49, -0.15), 0.92, 0.6);
+    // Navigation lights
+    batch.addSphere(0.08, 5, 4, [1.0, 0.45, 0.2], makeTransform(0, 0.78, 0.85), 1.0, 0.5);
+    return {
+      chunks: batch.finalize(),
+      ...sp
+    };
+  });
+}
+
+
+// === landmarks_bridges.js ===
+// ===================== LANDMARKS 1-3: HAN RIVER BRIDGES =====================
+
+function buildBridges(gl) {
+  const batch = new MeshBatch(gl);
+
+  const concrete = [0.78, 0.79, 0.81];
+  const darkConcrete = [0.58, 0.60, 0.63];
+  const asphalt = [0.25, 0.26, 0.29];
+  const railCol = [0.85, 0.87, 0.90];
+  const cableDay = [0.86, 0.88, 0.92];
+
+  // Helper for bridge deck + piers + streetlights
+  function addBridgeDeckAndPiers(cx, cz, xMin, xMax, deckY, deckW, pierXs, lightCol) {
+    const len = xMax - xMin;
+    const midX = (xMin + xMax) * 0.5;
+    // Asphalt roadbed
+    batch.addBox(len, 0.36, deckW, asphalt, makeTransform(midX, deckY, cz), 0.0, 0.15);
+    // Concrete girder spine underneath
+    batch.addBox(len, 0.42, deckW * 0.84, concrete, makeTransform(midX, deckY - 0.36, cz), 0.0, 0.15);
+    // Sidewalks & rails
+    for (const side of [-1, 1]) {
+      const sz = cz + side * (deckW * 0.5 - 0.15);
+      batch.addBox(len, 0.14, 0.34, concrete, makeTransform(midX, deckY + 0.22, sz), 0.0, 0.1);
+      batch.addBox(len, 0.08, 0.08, railCol, makeTransform(midX, deckY + 0.44, cz + side * (deckW * 0.5 - 0.04)), 0.0, 0.3);
+    }
+    // Approach abutments
+    for (const ax of [xMin + 0.45, xMax - 0.45]) {
+      const gy = getTerrainHeight(ax, cz);
+      const ah = max(1.2, deckY - gy + 1.2);
+      batch.addBox(1.1, ah, deckW * 1.05, darkConcrete, makeTransform(ax, deckY - ah * 0.5 - 0.1, cz), 0.0, 0.1);
+    }
+    // River piers
+    for (const px of pierXs) {
+      const ph = deckY + 2.4;
+      batch.addCylinder(0.45, 0.62, ph, 10, darkConcrete, makeTransform(px, deckY - ph * 0.5 - 0.2, cz - deckW * 0.28), 0.0, 0.15);
+      batch.addCylinder(0.45, 0.62, ph, 10, darkConcrete, makeTransform(px, deckY - ph * 0.5 - 0.2, cz + deckW * 0.28), 0.0, 0.15);
+      // Pier cap
+      batch.addBox(1.15, 0.38, deckW * 0.96, concrete, makeTransform(px, deckY - 0.55, cz), 0.0, 0.15);
+      // Night uplight accent
+      batch.addBox(0.95, 0.10, deckW * 0.88, lightCol, makeTransform(px, deckY - 0.34, cz), 0.85, 0.4);
+    }
+    // Streetlamps along deck
+    const numLamps = 6;
+    for (let i = 0; i <= numLamps; i++) {
+      const lx = lerp(xMin + 1.5, xMax - 1.5, i / numLamps);
+      for (const side of [-1, 1]) {
+        const lz = cz + side * (deckW * 0.45);
+        batch.addCylinder(0.03, 0.04, 0.85, 5, railCol, makeTransform(lx, deckY + 0.6, lz), 0.0, 0.3);
+        batch.addSphere(0.09, 5, 4, lightCol, makeTransform(lx, deckY + 1.05, lz), 0.95, 0.5);
+      }
+    }
+  }
+
+  // ==================== 1. CẦU SÔNG HÀN (z = -22.0, center x = 2.1) ====================
+  {
+    const cx = 2.1, cz = -22.0, deckY = 2.4, deckW = 2.7;
+    addBridgeDeckAndPiers(cx, cz, -9.1, 13.1, deckY, deckW, [-4.5, 8.7], [0.55, 0.88, 1.0]);
+
+    // Central wider swing-span turntable pier
+    batch.addCylinder(1.55, 1.75, 4.9, 16, darkConcrete, makeTransform(cx, -0.1, cz), 0.0, 0.2);
+    batch.addCylinder(1.65, 1.65, 0.45, 16, concrete, makeTransform(cx, deckY - 0.45, cz), 0.0, 0.2);
+    batch.addCylinder(1.68, 1.68, 0.14, 16, [0.45, 0.85, 1.0], makeTransform(cx, deckY - 0.2, cz), 0.9, 0.5);
+
+    // Central H-frame / curved-crown cable-stayed pylon
+    const pylonH = 11.8;
+    const legZOff = 1.25;
+    for (const side of [-1, 1]) {
+      // Twin tapering concrete pylon legs
+      batch.addSegment([cx, deckY - 0.2, cz + side * legZOff], [cx, deckY + pylonH - 1.2, cz + side * 0.72], 0.36, 0.22, 8, [0.88, 0.90, 0.94], 0.18, 0.3);
+      // Night LED strip on pylon outer face
+      batch.addSegment([cx + 0.24, deckY + 0.5, cz + side * legZOff], [cx + 0.18, deckY + pylonH - 1.3, cz + side * 0.72], 0.06, 0.05, 5, [0.55, 0.90, 1.0], 0.95, 0.5);
+    }
+    // Cross beams
+    batch.addBox(0.55, 0.45, 2.2, [0.88, 0.90, 0.94], makeTransform(cx, deckY + 5.2, cz), 0.2, 0.3);
+    batch.addBox(0.50, 0.42, 1.7, [0.88, 0.90, 0.94], makeTransform(cx, deckY + 8.8, cz), 0.2, 0.3);
+    // Curved crown arch on top
+    for (let s = 0; s < 8; s++) {
+      const t0 = s / 8, t1 = (s + 1) / 8;
+      const z0 = lerp(-0.72, 0.72, t0), z1 = lerp(-0.72, 0.72, t1);
+      const y0 = deckY + pylonH - 1.2 + sin(t0 * PI) * 1.15;
+      const y1 = deckY + pylonH - 1.2 + sin(t1 * PI) * 1.15;
+      batch.addSegment([cx, y0, cz + z0], [cx, y1, cz + z1], 0.22, 0.22, 7, [0.92, 0.94, 0.98], 0.35, 0.4);
+    }
+
+    // Symmetrical fan of stay cables (6 pairs each side = 24 cables)
+    for (let i = 0; i < 6; i++) {
+      const frac = (i + 1) / 6;
+      const topY = deckY + 6.4 + frac * 4.0;
+      const spanDist = 2.0 + frac * 6.8;
+      const topZOff = lerp(0.95, 0.74, frac);
+      for (const side of [-1, 1]) {
+        const deckZ = cz + side * (deckW * 0.46);
+        const topZ = cz + side * topZOff;
+        batch.addSegment([cx, topY, topZ], [cx - spanDist, deckY + 0.15, deckZ], 0.032, 0.032, 5, cableDay, 0.72, 0.5);
+        batch.addSegment([cx, topY, topZ], [cx + spanDist, deckY + 0.15, deckZ], 0.032, 0.032, 5, cableDay, 0.72, 0.5);
+      }
+    }
+  }
+
+  // ==================== 2. CẦU RỒNG (z = 0.0, center x = 4.0, Head East +X) ====================
+  {
+    const cz = 0.0, deckY = 2.6, deckW = 3.4;
+    addBridgeDeckAndPiers(4.0, cz, -8.5, 16.0, deckY, deckW, [-2.5, 2.0, 6.5, 11.0], [1.0, 0.78, 0.18]);
+
+    const goldBright = [0.98, 0.78, 0.12];
+    const goldDeep = [0.84, 0.60, 0.08];
+    const spineGold = [1.0, 0.84, 0.22];
+
+    // Undulating 5-wave golden steel arch spine (x from -6.2 to +13.4)
+    const archPts = [];
+    const steps = 48;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = lerp(-6.2, 13.4, t);
+      // 5 distinct wave arches rising and touching deck supports
+      const wave = abs(sin(t * 5.0 * PI));
+      const envelope = 0.65 + 0.35 * sin(t * PI);
+      const y = deckY + 0.35 + wave * 4.4 * envelope;
+      archPts.push([x, y]);
+    }
+
+    for (let i = 0; i < steps; i++) {
+      const p0 = archPts[i], p1 = archPts[i + 1];
+      const xm = (p0[0] + p1[0]) * 0.5;
+      const ym = (p0[1] + p1[1]) * 0.5;
+      // Twin golden tubular arch chords + center spine
+      for (const zOff of [-0.46, 0.46]) {
+        batch.addSegment([p0[0], p0[1], cz + zOff], [p1[0], p1[1], cz + zOff], 0.13, 0.13, 6, goldBright, 0.65, 0.7);
+      }
+      batch.addSegment([p0[0], p0[1] + 0.22, cz], [p1[0], p1[1] + 0.22, cz], 0.16, 0.16, 6, spineGold, 0.78, 0.75);
+
+      // Cross truss struts
+      batch.addSegment([p0[0], p0[1], cz - 0.46], [p0[0], p0[1], cz + 0.46], 0.06, 0.06, 5, goldDeep, 0.45, 0.6);
+
+      // Vertical hangers down to deck & dorsal crest spikes
+      if (i % 2 === 0 && ym > deckY + 0.9) {
+        for (const zOff of [-0.46, 0.46]) {
+          batch.addSegment([p0[0], deckY + 0.15, cz + zOff], [p0[0], p0[1], cz + zOff], 0.04, 0.04, 4, goldDeep, 0.45, 0.5);
+        }
+        // Dorsal Ly-dynasty dragon fin spike
+        batch.addCylinder(0.02, 0.14, 0.65, 5, spineGold, makeTransform(p0[0], p0[1] + 0.48, cz, 0, 0, -0.25), 0.85, 0.7);
+      }
+    }
+
+    // Dragon Tail (stylized lotus fin at West end x = -6.2..-8.0)
+    batch.addSegment([-6.2, deckY + 0.4, cz], [-7.6, deckY + 2.5, cz], 0.22, 0.12, 6, goldBright, 0.7, 0.7);
+    for (const tz of [-0.42, 0, 0.42]) {
+      batch.addCylinder(0.02, 0.28, 1.35, 5, spineGold, makeTransform(-7.8, deckY + 3.0, cz + tz, 0, 0, 0.48), 0.85, 0.7);
+    }
+
+    // Dragon Head (East end x = 13.4..17.0, facing +X)
+    const neckEnd = [14.7, deckY + 3.4, cz];
+    batch.addSegment([13.4, deckY + 0.5, cz], neckEnd, 0.34, 0.42, 8, goldBright, 0.72, 0.7);
+    // Upper head & snout
+    batch.addBox(1.55, 0.85, 1.25, goldBright, makeTransform(15.3, deckY + 3.75, cz, 0, 0, 0.12), 0.72, 0.75);
+    batch.addBox(1.10, 0.52, 0.88, spineGold, makeTransform(16.25, deckY + 3.70, cz, 0, 0, -0.05), 0.75, 0.75);
+    // Flared nostrils
+    for (const nz of [-0.28, 0.28]) {
+      batch.addSphere(0.16, 6, 4, goldDeep, makeTransform(16.65, deckY + 3.92, cz + nz), 0.65, 0.7);
+    }
+    // Lower open jaw + fangs
+    batch.addBox(1.15, 0.32, 0.78, goldDeep, makeTransform(15.95, deckY + 2.95, cz, 0, 0, -0.28), 0.65, 0.7);
+    for (const fz of [-0.26, 0.26]) {
+      batch.addCylinder(0.01, 0.08, 0.34, 4, [1.0, 0.98, 0.92], makeTransform(16.45, deckY + 3.35, cz + fz), 0.5, 0.6);
+    }
+    // Swept golden horns, whiskers & dorsal mane
+    for (const side of [-1, 1]) {
+      batch.addSegment([15.1, deckY + 4.1, cz + side * 0.45], [14.1, deckY + 5.25, cz + side * 0.82], 0.11, 0.02, 5, spineGold, 0.85, 0.8);
+      batch.addSegment([16.3, deckY + 3.55, cz + side * 0.40], [16.9, deckY + 3.15, cz + side * 0.95], 0.05, 0.015, 4, spineGold, 0.8, 0.7);
+      // Glowing amber-red eyes
+      batch.addSphere(0.16, 6, 5, [1.0, 0.25, 0.06], makeTransform(15.65, deckY + 4.02, cz + side * 0.58), 1.0, 0.8);
+    }
+    // Dragon crown crest
+    for (let k = 0; k < 3; k++) {
+      batch.addCylinder(0.02, 0.15, 0.95 - k * 0.15, 5, spineGold, makeTransform(14.9 - k * 0.4, deckY + 4.55 - k * 0.2, cz, 0, 0, 0.38), 0.9, 0.75);
+    }
+  }
+
+  // ==================== 3. CẦU TRẦN THỊ LÝ (z = 24.0, center x = 5.9) ====================
+  {
+    const cx = 5.9, cz = 24.0, deckY = 2.5, deckW = 3.2;
+    addBridgeDeckAndPiers(cx, cz, -6.5, 18.4, deckY, deckW, [-1.5, 13.8], [0.95, 0.42, 0.88]);
+
+    const pylonCol = [0.92, 0.93, 0.96];
+    const pylonAcc = [0.95, 0.35, 0.85];
+
+    // Iconic 12-degree inclined Y-split sail-shaped concrete pylon
+    // Footing pier at x = 8.4, leaning westward/upward (-X, +Y) by ~12 degrees
+    batch.addBox(2.2, 2.8, 4.2, darkConcrete, makeTransform(8.4, -1.0, cz), 0.0, 0.15);
+
+    const splitY = deckY + 4.2;
+    const convPt = [7.3, splitY, cz];
+    const topPt = [5.1, deckY + 15.6, cz];
+
+    // Twin lower Y-split legs rising from outer deck/pier footings up to convergence
+    for (const side of [-1, 1]) {
+      batch.addSegment([8.4, -0.2, cz + side * 1.75], convPt, 0.42, 0.34, 8, pylonCol, 0.25, 0.25);
+      batch.addSegment([8.45, 0.2, cz + side * 1.75], [7.35, splitY, cz + side * 0.15], 0.07, 0.06, 5, pylonAcc, 0.9, 0.5);
+    }
+    // Main upper tapering inclined mast (12-deg slant)
+    batch.addSegment(convPt, topPt, 0.52, 0.20, 10, pylonCol, 0.3, 0.28);
+    // Sail-fin rib on back of pylon
+    batch.addSegment([7.65, splitY, cz], [5.38, deckY + 15.3, cz], 0.16, 0.06, 6, pylonAcc, 0.92, 0.5);
+    // Beacon on apex
+    batch.addSphere(0.18, 6, 4, [1.0, 0.45, 0.85], makeTransform(topPt[0], topPt[1] + 0.2, topPt[2]), 1.0, 0.6);
+
+    // Asymmetric 3D fan of stay cables: 9 pairs to main East span (+X) + 5 backstay pairs to West (-X)
+    for (let i = 0; i < 9; i++) {
+      const f = (i + 1) / 9;
+      const anchorPt = [
+        lerp(convPt[0], topPt[0], 0.32 + f * 0.64),
+        lerp(convPt[1], topPt[1], 0.32 + f * 0.64),
+        cz
+      ];
+      const targetX = lerp(9.2, 17.6, f);
+      for (const side of [-1, 1]) {
+        batch.addSegment(anchorPt, [targetX, deckY + 0.15, cz + side * (deckW * 0.45)], 0.030, 0.030, 5, cableDay, 0.72, 0.5);
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const f = (i + 1) / 5;
+      const anchorPt = [
+        lerp(convPt[0], topPt[0], 0.45 + f * 0.52),
+        lerp(convPt[1], topPt[1], 0.45 + f * 0.52),
+        cz
+      ];
+      const targetX = lerp(4.2, -5.2, f);
+      for (const side of [-1, 1]) {
+        batch.addSegment(anchorPt, [targetX, deckY + 0.15, cz + side * (deckW * 0.45)], 0.034, 0.034, 5, cableDay, 0.72, 0.5);
+      }
+    }
+  }
+
+  return batch.finalize();
+}
+
+// Dynamic Dragon Bridge fire/water breath glow (no buffer allocation per frame)
+function buildDragonAccent(gl) {
+  const batch = new MeshBatch(gl);
+  // Cone/plume projecting East (+X) from mouth (origin at mouth center)
+  batch.addCylinder(0.45, 0.08, 1.8, 10, [1.0, 0.48, 0.08], makeTransform(0.9, 0, 0, 0, 0, -PI * 0.5), 1.0, 0.2);
+  batch.addSphere(0.32, 8, 6, [1.0, 0.82, 0.22], makeTransform(0.35, 0, 0), 1.0, 0.2);
+  return batch.finalize();
+}
+
+
+// === landmarks_west.js ===
+// ===================== LANDMARKS 4, 6, 9, 10, 11, 12 (WEST BANK & HIGHLANDS) =====================
+
+function buildWestLandmarks(gl) {
+  const batch = new MeshBatch(gl);
+
+  // ==================== 4. NHÀ THỜ CON GÀ (Da Nang Cathedral) (-24.5, -9.0) ====================
+  {
+    const cx = -24.5, cz = -9.0;
+    const gy = getTerrainHeight(cx, cz);
+    const pink = [0.91, 0.67, 0.74];
+    const pinkTrim = [0.96, 0.84, 0.88];
+    const slate = [0.28, 0.30, 0.36];
+    const white = [0.96, 0.95, 0.94];
+    const glassCol = [0.45, 0.72, 0.96];
+
+    // Courtyard plinth & steps
+    batch.addBox(7.8, 0.7, 7.4, [0.76, 0.73, 0.70], makeTransform(cx, gy + 0.05, cz), 0.0, 0.1);
+    batch.addBox(1.8, 0.35, 3.0, [0.82, 0.80, 0.78], makeTransform(cx + 3.4, gy + 0.25, cz), 0.0, 0.1);
+
+    const baseY = gy + 0.4;
+    // Main nave (E-W along X) + lower side aisles
+    batch.addBox(4.8, 4.4, 2.8, pink, makeTransform(cx - 0.6, baseY + 2.2, cz), 0.05, 0.15);
+    batch.addHippedRoof(4.2, 0.4, 5.2, 3.2, 1.8, slate, makeTransform(cx - 0.6, baseY + 5.3, cz), 0.0, 0.25);
+
+    for (const side of [-1, 1]) {
+      batch.addBox(4.4, 2.7, 1.15, pink, makeTransform(cx - 0.6, baseY + 1.35, cz + side * 1.9), 0.05, 0.15);
+      batch.addHippedRoof(4.2, 0.3, 4.6, 1.4, 0.85, slate, makeTransform(cx - 0.6, baseY + 3.12, cz + side * 1.9), 0.0, 0.2);
+      // Buttress pilasters & lancet stained-glass windows
+      for (let w = 0; w < 4; w++) {
+        const wx = cx - 2.3 + w * 1.15;
+        batch.addBox(0.24, 2.8, 0.22, pinkTrim, makeTransform(wx, baseY + 1.4, cz + side * 2.52), 0.0, 0.1);
+        batch.addBox(0.45, 1.3, 0.08, glassCol, makeTransform(wx + 0.55, baseY + 1.5, cz + side * 2.48), 0.72, 0.6);
+      }
+    }
+
+    // Ornate East Gothic Facade (+X) & Rose Window
+    batch.addBox(0.9, 5.2, 4.2, pink, makeTransform(cx + 2.1, baseY + 2.6, cz), 0.08, 0.15);
+    batch.addBox(0.35, 2.1, 1.4, [0.42, 0.28, 0.20], makeTransform(cx + 2.52, baseY + 1.05, cz), 0.15, 0.2);
+    // Rose window
+    batch.addCylinder(0.72, 0.72, 0.18, 14, glassCol, makeTransform(cx + 2.54, baseY + 3.55, cz, 0, 0, PI * 0.5), 0.88, 0.65);
+    batch.addCylinder(0.82, 0.82, 0.12, 14, pinkTrim, makeTransform(cx + 2.50, baseY + 3.55, cz, 0, 0, PI * 0.5), 0.1, 0.2);
+    // Twin facade pinnacles
+    for (const side of [-1, 1]) {
+      batch.addBox(0.55, 6.2, 0.55, pinkTrim, makeTransform(cx + 2.25, baseY + 3.1, cz + side * 2.05), 0.05, 0.15);
+      batch.addCylinder(0.02, 0.38, 1.6, 4, pinkTrim, makeTransform(cx + 2.25, baseY + 7.0, cz + side * 2.05, 0, PI * 0.25, 0), 0.1, 0.2);
+    }
+
+    // Tall central Bell Tower (square stages -> octagonal belfry -> steep spire)
+    const tx = cx + 1.55;
+    batch.addBox(1.85, 4.2, 1.85, pink, makeTransform(tx, baseY + 6.4, cz), 0.12, 0.18);
+    // Clock/belfry arched openings
+    for (const side of [-1, 1]) {
+      batch.addBox(0.75, 1.4, 0.1, [0.98, 0.88, 0.58], makeTransform(tx, baseY + 7.1, cz + side * 0.94), 0.85, 0.4);
+      batch.addBox(0.1, 1.4, 0.75, [0.98, 0.88, 0.58], makeTransform(tx + side * 0.94, baseY + 7.1, cz), 0.85, 0.4);
+    }
+    // Octagonal belfry collar
+    batch.addCylinder(0.78, 0.98, 1.4, 8, pinkTrim, makeTransform(tx, baseY + 9.2, cz), 0.15, 0.2);
+    // Steep tapering octagonal spire
+    batch.addCylinder(0.05, 0.82, 4.6, 8, slate, makeTransform(tx, baseY + 12.2, cz), 0.05, 0.3);
+    // Cross & Golden Rooster weathervane at apex
+    batch.addBox(0.12, 1.25, 0.12, white, makeTransform(tx, baseY + 15.05, cz), 0.5, 0.5);
+    batch.addBox(0.12, 0.12, 0.78, white, makeTransform(tx, baseY + 15.15, cz), 0.5, 0.5);
+    // Golden rooster silhouette
+    batch.addBox(0.45, 0.28, 0.12, [1.0, 0.82, 0.15], makeTransform(tx + 0.05, baseY + 15.82, cz), 0.75, 0.7);
+    batch.addCylinder(0.02, 0.12, 0.24, 5, [1.0, 0.82, 0.15], makeTransform(tx + 0.24, baseY + 15.96, cz, 0, 0, -0.3), 0.75, 0.7);
+  }
+
+  // ==================== 6. CẦU VÀNG - BÀ NÀ HILLS (-88.0, 24.0) ====================
+  {
+    const deckY = 24.0;
+    const goldRail = [0.96, 0.78, 0.20];
+    const goldTrim = [0.85, 0.64, 0.12];
+    const deckWood = [0.76, 0.58, 0.32];
+    const stone = [0.54, 0.52, 0.47];
+    const mossStone = [0.42, 0.48, 0.36];
+    const chateauWall = [0.82, 0.76, 0.68];
+    const chateauRoof = [0.24, 0.27, 0.34];
+
+    // 1. French Village Chateau & Cable-Car Station on y = 24.0 plateau (-95.0, 22.0)
+    // Deep retaining stone terrace skirt extending -4.2 units into slope
+    batch.addBox(12.2, 4.6, 14.5, stone, makeTransform(-96.2, deckY - 2.1, 22.5), 0.0, 0.1);
+    // Main French Chateau building
+    batch.addBox(5.2, 4.2, 7.6, chateauWall, makeTransform(-97.5, deckY + 2.1, 21.5), 0.05, 0.15);
+    batch.addHippedRoof(4.2, 0.6, 5.8, 8.2, 2.2, chateauRoof, makeTransform(-97.5, deckY + 5.3, 21.5), 0.0, 0.25);
+    // Glowing chateau windows
+    for (let wz = -2.4; wz <= 2.4; wz += 1.6) {
+      batch.addBox(0.12, 1.3, 0.7, [1.0, 0.86, 0.54], makeTransform(-94.88, deckY + 2.2, 21.5 + wz), 0.85, 0.4);
+    }
+    // Conical turrets
+    const turrets = [[-95.2, 17.6, 6.2], [-95.2, 25.4, 6.6], [-99.8, 17.8, 5.8], [-99.8, 25.2, 6.0]];
+    for (const [tx, tz, th] of turrets) {
+      batch.addCylinder(0.85, 0.95, th, 10, chateauWall, makeTransform(tx, deckY + th * 0.5, tz), 0.05, 0.15);
+      batch.addCylinder(0.04, 1.15, 2.4, 10, chateauRoof, makeTransform(tx, deckY + th + 1.2, tz), 0.0, 0.25);
+    }
+    // Cable-car arrival pavilion matching cableEnd (-93.5, 26.6, 22.0)
+    batch.addBox(3.4, 3.0, 3.8, chateauWall, makeTransform(-93.2, deckY + 1.5, 22.0), 0.1, 0.15);
+    batch.addHippedRoof(1.5, 1.5, 3.8, 4.2, 1.3, [0.58, 0.24, 0.18], makeTransform(-93.2, deckY + 3.65, 22.0), 0.0, 0.2);
+
+    // 2. Curved Golden Bridge Deck (136-degree arc centered at (-91.5, 24.0), R = 11.2)
+    const arcCenterX = -91.5, arcCenterZ = 24.0, R = 11.2;
+    const segs = 26;
+    const aStart = -1.18, aEnd = 1.18;
+    const bridgePts = [];
+    // West approach from plateau to arc start
+    bridgePts.push([-93.0, arcCenterZ + R * sin(aStart)]);
+    for (let i = 0; i <= segs; i++) {
+      const a = lerp(aStart, aEnd, i / segs);
+      bridgePts.push([arcCenterX + R * cos(a), arcCenterZ + R * sin(a)]);
+    }
+    // West approach from arc end back to plateau
+    bridgePts.push([-93.0, arcCenterZ + R * sin(aEnd)]);
+
+    for (let i = 0; i < bridgePts.length - 1; i++) {
+      const p0 = bridgePts[i], p1 = bridgePts[i + 1];
+      const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+      const len = sqrt(dx * dx + dz * dz);
+      const mx = (p0[0] + p1[0]) * 0.5, mz = (p0[1] + p1[1]) * 0.5;
+      const yaw = -Math.atan2(dz, dx);
+      const m = makeTransform(mx, deckY, mz, 0, yaw, 0);
+
+      // Golden structural beam & timber-gold deck
+      batch.addBox(len + 0.16, 0.36, 1.7, goldTrim, makeTransform(mx, deckY - 0.18, mz, 0, yaw, 0), 0.15, 0.65);
+      batch.addBox(len + 0.16, 0.12, 1.55, deckWood, makeTransform(mx, deckY + 0.04, mz, 0, yaw, 0), 0.08, 0.25);
+
+      // Inner & outer golden parapet rails + LED strip
+      for (const side of [-0.78, 0.78]) {
+        const rm = mat4Translate(m, 0, 0.36, side);
+        batch.addBox(len + 0.14, 0.56, 0.12, goldRail, rm, 0.45, 0.75);
+        const lm = mat4Translate(m, 0, 0.66, side);
+        batch.addBox(len + 0.12, 0.08, 0.14, [1.0, 0.88, 0.35], lm, 0.92, 0.8);
+      }
+
+      // Support piers descending deep into mountain slope
+      if (i % 5 === 1) {
+        const groundH = getTerrainHeight(mx, mz);
+        const pierH = max(2.5, deckY - groundH + 2.5);
+        batch.addCylinder(0.28, 0.38, pierH, 8, stone, makeTransform(mx, deckY - pierH * 0.5 - 0.2, mz), 0.0, 0.15);
+      }
+    }
+
+    // 3. Two Monumental Sculpted Mossy Stone Giant Hands cradling the outer curve
+    function buildGiantHand(angle, mirrorSign) {
+      const hx = arcCenterX + (R + 0.15) * cos(angle);
+      const hz = arcCenterZ + (R + 0.15) * sin(angle);
+      const groundH = getTerrainHeight(hx + 1.0, hz);
+      const wristY = deckY - 2.4;
+      const anchorY = groundH - 3.8; // Deeply anchored into mountain cliff!
+
+      // Sculpted forearm emerging upward/westward from cliff slope
+      batch.addSegment([hx + 2.1, anchorY, hz], [hx + 0.3, wristY, hz], 1.55, 1.18, 10, mossStone, 0.0, 0.1);
+      // Mossy rock wrist & broad palm cradling under the deck
+      batch.addBox(2.5, 1.25, 2.9, stone, makeTransform(hx, deckY - 0.95, hz, 0, -angle, 0.15), 0.0, 0.12);
+      batch.addSphere(1.35, 8, 6, mossStone, makeTransform(hx + 0.2, deckY - 1.35, hz, 0, 0, 0, 1.0, 0.75, 1.15), 0.0, 0.1);
+
+      // 4 articulated multi-segment fingers curving up around outer side of the golden bridge
+      const handM = makeTransform(hx, deckY - 0.4, hz, 0, -angle, 0);
+      for (let f = 0; f < 4; f++) {
+        const fz = (f - 1.5) * 0.62 * mirrorSign;
+        const fScale = 1.0 - abs(f - 1.5) * 0.12;
+        // Proximal phalanx rising outward
+        const m1 = mat4Translate(handM, 1.15, 0.25, fz);
+        const m1r = mat4RotateZ(m1, -0.35);
+        batch.addCylinder(0.24 * fScale, 0.30 * fScale, 1.45 * fScale, 7, stone, m1r, 0.0, 0.12);
+        // Middle phalanx curving over deck edge
+        const m2 = mat4Translate(handM, 1.28, 1.18 * fScale, fz);
+        const m2r = mat4RotateZ(m2, 0.32);
+        batch.addCylinder(0.20 * fScale, 0.24 * fScale, 1.15 * fScale, 7, mossStone, m2r, 0.0, 0.12);
+        // Distal fingertip curling inward toward rail
+        const m3 = mat4Translate(handM, 0.98, 1.82 * fScale, fz);
+        const m3r = mat4RotateZ(m3, 0.88);
+        batch.addCylinder(0.14 * fScale, 0.20 * fScale, 0.85 * fScale, 7, stone, m3r, 0.0, 0.12);
+        batch.addSphere(0.15 * fScale, 6, 4, stone, mat4Translate(handM, 0.68, 2.02 * fScale, fz), 0.0, 0.12);
+      }
+
+      // Opposable thumb on side of bridge
+      const t1 = mat4Translate(handM, 0.35, 0.35, 1.45 * mirrorSign);
+      const t1r = mat4RotateX(t1, -0.45 * mirrorSign);
+      batch.addCylinder(0.25, 0.32, 1.35, 7, mossStone, t1r, 0.0, 0.12);
+      const t2 = mat4Translate(handM, 0.35, 1.25, 1.68 * mirrorSign);
+      const t2r = mat4RotateX(t2, 0.35 * mirrorSign);
+      batch.addCylinder(0.18, 0.25, 0.95, 7, stone, t2r, 0.0, 0.12);
+    }
+
+    buildGiantHand(-0.42, 1);
+    buildGiantHand(0.42, -1);
+  }
+
+  // ==================== 9. CHỢ HÀN (Han Market) (-12.5, -12.0) ====================
+  {
+    const cx = -12.5, cz = -12.0;
+    const gy = getTerrainHeight(cx, cz);
+    const ochre = [0.90, 0.72, 0.28];
+    const cream = [0.96, 0.90, 0.72];
+    const terracotta = [0.76, 0.28, 0.16];
+
+    // Plaza base
+    batch.addBox(7.2, 0.55, 6.2, [0.74, 0.70, 0.64], makeTransform(cx, gy + 0.05, cz), 0.0, 0.1);
+    const by = gy + 0.32;
+
+    // Two-story ochre market hall
+    batch.addBox(5.6, 2.5, 4.6, ochre, makeTransform(cx, by + 1.25, cz), 0.08, 0.15);
+    // Ground-floor arched colonnade openings
+    for (let i = -2; i <= 2; i++) {
+      batch.addBox(0.65, 1.15, 4.68, [0.35, 0.24, 0.14], makeTransform(cx + i * 1.05, by + 0.6, cz), 0.55, 0.2);
+      batch.addBox(0.65, 0.65, 4.68, [1.0, 0.86, 0.52], makeTransform(cx + i * 1.05, by + 1.9, cz), 0.78, 0.4);
+    }
+    for (let j = -1; j <= 1; j++) {
+      batch.addBox(5.68, 1.15, 0.75, [0.35, 0.24, 0.14], makeTransform(cx, by + 0.6, cz + j * 1.2), 0.55, 0.2);
+    }
+    // Decorative cornice trim
+    batch.addBox(5.9, 0.18, 4.9, cream, makeTransform(cx, by + 2.55, cz), 0.1, 0.15);
+
+    // Double-tiered hipped terracotta roof + central clerestory monitor
+    batch.addHippedRoof(4.0, 3.0, 6.4, 5.4, 1.15, terracotta, makeTransform(cx, by + 3.15, cz), 0.0, 0.2);
+    batch.addBox(3.6, 0.72, 2.6, cream, makeTransform(cx, by + 3.9, cz), 0.25, 0.2);
+    batch.addHippedRoof(1.4, 0.5, 4.2, 3.2, 0.95, terracotta, makeTransform(cx, by + 4.72, cz), 0.0, 0.2);
+
+    // Iconic red-and-yellow "CHỢ HÀN" roof/facade signage facing +X and +Z
+    batch.addBox(0.18, 0.72, 2.5, [0.92, 0.16, 0.12], makeTransform(cx + 2.92, by + 2.9, cz), 0.82, 0.4);
+    batch.addBox(0.22, 0.42, 2.2, [1.0, 0.86, 0.12], makeTransform(cx + 2.96, by + 2.9, cz), 0.95, 0.5);
+    batch.addBox(2.5, 0.72, 0.18, [0.92, 0.16, 0.12], makeTransform(cx, by + 2.9, cz + 2.42), 0.82, 0.4);
+    batch.addBox(2.2, 0.42, 0.22, [1.0, 0.86, 0.12], makeTransform(cx, by + 2.9, cz + 2.46), 0.95, 0.5);
+
+    // Perimeter vendor stalls & striped awnings
+    const stallCols = [[0.92, 0.30, 0.22], [0.22, 0.58, 0.84], [0.96, 0.74, 0.18], [0.24, 0.68, 0.42]];
+    for (let s = 0; s < 4; s++) {
+      const sx = cx - 2.1 + s * 1.4;
+      batch.addBox(0.95, 0.75, 0.75, stallCols[s], makeTransform(sx, by + 0.38, cz + 2.7), 0.1, 0.15);
+      batch.addBox(1.05, 0.08, 0.9, stallCols[(s + 1) % 4], makeTransform(sx, by + 1.05, cz + 2.75, 0.22, 0, 0), 0.05, 0.1);
+    }
+  }
+
+  // ==================== 10. SUN WORLD ASIA PARK (-24.0, 42.0) ====================
+  {
+    const cx = -24.0, cz = 42.0;
+    const gy = getTerrainHeight(cx, cz);
+
+    // Park Plaza grounded into plain
+    batch.addBox(16.0, 0.6, 16.0, [0.42, 0.54, 0.38], makeTransform(cx, gy - 0.05, cz), 0.0, 0.08);
+    batch.addCylinder(6.2, 6.5, 0.35, 20, [0.76, 0.72, 0.66], makeTransform(cx, gy + 0.2, cz), 0.0, 0.15);
+
+    const by = gy + 0.35;
+    const hubY = 13.8; // Static hub center height (radius = 10.2 -> bottom gondola clears plaza cleanly)
+    const wheelYaw = 0.25;
+
+    // Twin heavy A-frame support legs for Sun Wheel (rotated by wheelYaw around center)
+    const legCol = [0.84, 0.86, 0.90];
+    const footingCol = [0.60, 0.62, 0.65];
+    for (const zSide of [-1, 1]) {
+      const hubPt = [cx - sin(wheelYaw) * (zSide * 1.15), hubY, cz + cos(wheelYaw) * (zSide * 1.15)];
+      for (const xSide of [-1, 1]) {
+        const fx = cx + cos(wheelYaw) * (xSide * 4.4) - sin(wheelYaw) * (zSide * 1.8);
+        const fz = cz + sin(wheelYaw) * (xSide * 4.4) + cos(wheelYaw) * (zSide * 1.8);
+        batch.addBox(1.1, 0.9, 1.1, footingCol, makeTransform(fx, by + 0.25, fz, 0, wheelYaw, 0), 0.0, 0.15);
+        batch.addSegment([fx, by + 0.4, fz], hubPt, 0.34, 0.24, 8, legCol, 0.22, 0.4);
+      }
+    }
+    // Central hub axle
+    batch.addSegment(
+      [cx - sin(wheelYaw) * 1.4, hubY, cz + cos(wheelYaw) * 1.4],
+      [cx + sin(wheelYaw) * 1.4, hubY, cz - cos(wheelYaw) * 1.4],
+      0.55, 0.55, 12, [0.95, 0.32, 0.28], 0.75, 0.6
+    );
+
+    // Sun Gate / Clock Tower pavilion at (-18.0, 36.5) inside AABB [-33,-15] x [33,51]
+    const gx = -18.2, gz = 36.8;
+    batch.addBox(3.4, 2.2, 2.2, [0.78, 0.22, 0.18], makeTransform(gx, by + 1.1, gz, 0, -0.4, 0), 0.15, 0.2);
+    batch.addHippedRoof(2.0, 1.0, 4.4, 3.0, 1.1, [0.88, 0.64, 0.18], makeTransform(gx, by + 2.75, gz, 0, -0.4, 0), 0.25, 0.35);
+    batch.addBox(1.3, 4.4, 1.3, [0.88, 0.34, 0.22], makeTransform(gx, by + 4.4, gz, 0, -0.4, 0), 0.25, 0.25);
+    batch.addSphere(0.45, 8, 6, [1.0, 0.85, 0.25], makeTransform(gx, by + 7.1, gz), 0.95, 0.6);
+
+    // Colorful coaster loop / pavilion accent at (-29.5, 45.8)
+    const lx = -29.2, lz = 45.8;
+    for (let i = 0; i < 16; i++) {
+      const a0 = (i / 16) * TAU, a1 = ((i + 1) / 16) * TAU;
+      const rLoop = 2.8;
+      batch.addSegment(
+        [lx + cos(a0) * rLoop, by + 3.1 + sin(a0) * rLoop, lz],
+        [lx + cos(a1) * rLoop, by + 3.1 + sin(a1) * rLoop, lz],
+        0.14, 0.14, 6, [0.22, 0.72, 0.95], 0.65, 0.5
+      );
+    }
+    batch.addCylinder(0.18, 0.24, 3.2, 6, [0.88, 0.88, 0.90], makeTransform(lx - 1.5, by + 1.6, lz), 0.0, 0.3);
+    batch.addCylinder(0.18, 0.24, 3.2, 6, [0.88, 0.88, 0.90], makeTransform(lx + 1.5, by + 1.6, lz), 0.0, 0.3);
+  }
+
+  // ==================== 11. TRUNG TÂM HÀNH CHÍNH (-16.0, -31.0) ====================
+  {
+    const cx = -16.0, cz = -31.0;
+    const gy = getTerrainHeight(cx, cz);
+
+    // Circular stepped civic podium & plaza
+    batch.addCylinder(4.1, 4.3, 0.55, 24, [0.74, 0.76, 0.80], makeTransform(cx, gy + 0.05, cz), 0.0, 0.15);
+    batch.addCylinder(3.1, 3.3, 0.75, 24, [0.84, 0.86, 0.90], makeTransform(cx, gy + 0.65, cz), 0.12, 0.25);
+
+    const by = gy + 1.0;
+    const towerH = 16.5;
+    const rings = 14;
+    const glassCol = [0.22, 0.64, 0.86];
+    const glassGlow = [0.35, 0.82, 1.0];
+    const ribWhite = [0.94, 0.96, 0.98];
+
+    function lotusRadius(t) {
+      // Bulging-then-tapering corncob/lotus profile
+      return 1.65 + 0.88 * sin(pow(t, 0.75) * PI * 0.92) - 0.55 * pow(t, 2.2);
+    }
+
+    // Glass core tiers + horizontal floor-slab rings
+    for (let i = 0; i < rings; i++) {
+      const t0 = i / rings, t1 = (i + 1) / rings;
+      const r0 = lotusRadius(t0), r1 = lotusRadius(t1);
+      const y0 = by + t0 * towerH, y1 = by + t1 * towerH;
+      const segH = y1 - y0;
+      batch.addCylinder(r1, r0, segH, 20, glassCol, makeTransform(cx, (y0 + y1) * 0.5, cz), 0.45, 0.75);
+      // Glowing horizontal slab / LED ring
+      batch.addCylinder(r0 + 0.08, r0 + 0.08, 0.14, 20, i % 2 === 0 ? ribWhite : glassGlow, makeTransform(cx, y0, cz), i % 2 === 0 ? 0.35 : 0.85, 0.6);
+    }
+
+    // 18 curved white vertical structural ribs wrapping the lotus facade
+    const numRibs = 18;
+    for (let r = 0; r < numRibs; r++) {
+      const a = (r / numRibs) * TAU;
+      for (let i = 0; i < rings; i++) {
+        const t0 = i / rings, t1 = (i + 1) / rings;
+        const rad0 = lotusRadius(t0) + 0.10, rad1 = lotusRadius(t1) + 0.10;
+        const y0 = by + t0 * towerH, y1 = by + t1 * towerH;
+        const p0 = [cx + cos(a) * rad0, y0, cz + sin(a) * rad0];
+        const p1 = [cx + cos(a + 0.04) * rad1, y1, cz + sin(a + 0.04) * rad1];
+        batch.addSegment(p0, p1, 0.07, 0.06, 5, ribWhite, 0.68, 0.5);
+      }
+    }
+
+    // Pointed lotus crown spire
+    const topR = lotusRadius(1.0);
+    batch.addCylinder(0.06, topR + 0.05, 2.2, 18, [0.85, 0.94, 1.0], makeTransform(cx, by + towerH + 1.1, cz), 0.85, 0.7);
+    batch.addCylinder(0.02, 0.08, 1.5, 8, [1.0, 0.86, 0.35], makeTransform(cx, by + towerH + 2.8, cz), 1.0, 0.8);
+  }
+
+  // ==================== 12. BẢO TÀNG CHĂM (Museum of Cham Sculpture) (-12.5, 7.5) ====================
+  {
+    const cx = -12.5, cz = 7.5;
+    const gy = getTerrainHeight(cx, cz);
+    const ochre = [0.88, 0.70, 0.34];
+    const cream = [0.95, 0.88, 0.70];
+    const terracotta = [0.72, 0.28, 0.16];
+    const sandstone = [0.78, 0.66, 0.48];
+
+    // Garden courtyard base
+    batch.addBox(9.2, 0.5, 5.6, [0.58, 0.66, 0.48], makeTransform(cx, gy + 0.02, cz), 0.0, 0.06);
+    const by = gy + 0.27;
+
+    // U-shaped Cham-Colonial Pavilion: West main hall + North & South wings opening East (+X)
+    // Main West Hall
+    batch.addBox(2.4, 2.4, 4.8, ochre, makeTransform(cx - 2.3, by + 1.2, cz), 0.1, 0.15);
+    batch.addHippedRoof(1.2, 3.2, 2.9, 5.2, 0.95, terracotta, makeTransform(cx - 2.3, by + 2.85, cz), 0.0, 0.2);
+    // Stepped Champa terraced central kalan spire over main hall
+    batch.addBox(1.5, 0.6, 1.7, terracotta, makeTransform(cx - 2.3, by + 3.45, cz), 0.15, 0.2);
+    batch.addHippedRoof(0.3, 0.3, 1.4, 1.5, 1.05, terracotta, makeTransform(cx - 2.3, by + 4.25, cz), 0.2, 0.25);
+
+    // Symmetrical North (-Z) and South (+Z) wings
+    for (const side of [-1, 1]) {
+      const wz = cz + side * 1.95;
+      batch.addBox(4.8, 2.1, 1.35, ochre, makeTransform(cx + 0.6, by + 1.05, wz), 0.1, 0.15);
+      batch.addHippedRoof(3.8, 0.4, 5.1, 1.65, 0.78, terracotta, makeTransform(cx + 0.6, by + 2.48, wz), 0.0, 0.2);
+      // Corner kalan finials
+      batch.addBox(0.55, 0.65, 0.55, terracotta, makeTransform(cx + 2.85, by + 2.45, wz), 0.2, 0.25);
+      batch.addCylinder(0.03, 0.26, 0.65, 4, sandstone, makeTransform(cx + 2.85, by + 3.1, wz, 0, PI * 0.25, 0), 0.25, 0.2);
+      // Arched colonnade portico pillars & warm lit gallery arches
+      for (let k = 0; k < 4; k++) {
+        const px = cx - 0.8 + k * 1.05;
+        batch.addCylinder(0.10, 0.12, 1.95, 6, cream, makeTransform(px, by + 0.98, wz - side * 0.72), 0.1, 0.15);
+        batch.addBox(0.52, 0.95, 0.12, [1.0, 0.84, 0.46], makeTransform(px + 0.5, by + 0.85, wz - side * 0.68), 0.75, 0.35);
+      }
+    }
+
+    // Courtyard terracotta plinths with miniature sandstone Cham sculptures
+    for (const [sx, sz] of [[cx + 0.4, cz], [cx + 2.0, cz - 0.55], [cx + 2.0, cz + 0.55]]) {
+      batch.addBox(0.75, 0.45, 0.75, terracotta, makeTransform(sx, by + 0.22, sz), 0.05, 0.15);
+      batch.addCylinder(0.18, 0.24, 0.75, 6, sandstone, makeTransform(sx, by + 0.82, sz), 0.2, 0.2);
+    }
+  }
+
+  return batch.finalize();
+}
+
+// Dynamic rotating Sun Wheel (centered at origin in wheel local frame; rotated in render loop)
+function buildSunWheelDynamic(gl) {
+  const batch = new MeshBatch(gl);
+  const R = 10.2;
+  const spokeCol = [0.98, 0.78, 0.22];
+  const rimCol = [0.92, 0.18, 0.24];
+  const gondolaCol = [0.96, 0.96, 0.98];
+  const gondolaGlow = [0.45, 0.88, 1.0];
+
+  // Center hub
+  batch.addCylinder(0.75, 0.75, 1.2, 16, [1.0, 0.85, 0.25], makeTransform(0, 0, 0, PI * 0.5, 0, 0), 0.85, 0.6);
+
+  // 24 radial spokes + dual crimson/illuminated outer rims + 24 gondolas
+  const num = 24;
+  for (let i = 0; i < num; i++) {
+    const a0 = (i / num) * TAU;
+    const a1 = ((i + 1) / num) * TAU;
+    const x0 = cos(a0) * R, y0 = sin(a0) * R;
+    const x1 = cos(a1) * R, y1 = sin(a1) * R;
+
+    // Twin spokes (front & back ring at z = +-0.45)
+    for (const zOff of [-0.45, 0.45]) {
+      batch.addSegment([0, 0, zOff], [x0, y0, zOff], 0.05, 0.05, 5, spokeCol, 0.88, 0.6);
+      // Outer rim segment
+      batch.addSegment([x0, y0, zOff], [x1, y1, zOff], 0.14, 0.14, 6, rimCol, 0.92, 0.65);
+      // Inner concentric rim
+      batch.addSegment([x0 * 0.76, y0 * 0.76, zOff], [x1 * 0.76, y1 * 0.76, zOff], 0.08, 0.08, 5, spokeCol, 0.82, 0.6);
+    }
+    // Cross tie rod + hanging gondola capsule
+    batch.addSegment([x0, y0, -0.45], [x0, y0, 0.45], 0.06, 0.06, 5, [0.9, 0.9, 0.92], 0.5, 0.5);
+    batch.addBox(0.62, 0.68, 0.64, i % 2 === 0 ? gondolaCol : [0.98, 0.82, 0.24], makeTransform(x0, y0, 0), 0.75, 0.5);
+    batch.addBox(0.65, 0.22, 0.67, gondolaGlow, makeTransform(x0, y0 + 0.06, 0), 0.95, 0.6);
+  }
+
+  return batch.finalize();
+}
+
+
+// === landmarks_east.js ===
+// ===================== LANDMARKS 5, 7, 8 (EAST COAST, SON TRA, NGU HANH SON) =====================
+
+function buildEastLandmarks(gl) {
+  const batch = new MeshBatch(gl);
+
+  // ==================== 5. NGŨ HÀNH SƠN (Marble Mountains — 5 Karst Peaks) (38.0, 58.0) ====================
+  {
+    const rng = makeRng(55505);
+
+    function addKarstPeak(px, pz, baseR, peakH, seed) {
+      const rSeg = 18;
+      const hSeg = 10;
+      const pos = [], norm = [], col = [], em = [], spec = [], idx = [];
+      const baseY = -1.5; // Flared skirt well below y=0.68 plain
+
+      const ringPts = [];
+      for (let j = 0; j <= hSeg; j++) {
+        const v = j / hSeg;
+        const y = lerp(baseY, 0.65 + peakH, pow(v, 0.88));
+        // Flared wide base narrowing into rugged steep crags
+        const flare = v < 0.15 ? lerp(1.18, 1.0, v / 0.15) : 1.0;
+        const profile = (1.0 - pow(v, 1.35)) * 0.92 + 0.08 * (1.0 - v);
+        const row = [];
+        for (let i = 0; i <= rSeg; i++) {
+          const a = (i / rSeg) * TAU;
+          const crag = 0.82 + 0.24 * sin(a * 3.0 + seed) * (1.0 - v * 0.5)
+                     + 0.14 * cos(a * 5.0 - v * 4.0 + seed * 1.7)
+                     + 0.08 * sin(v * 9.0 + a * 2.0);
+          const rad = baseR * flare * profile * crag;
+          const x = px + cos(a) * rad;
+          const z = pz + sin(a) * rad;
+          row.push([x, y, z, v]);
+        }
+        ringPts.push(row);
+      }
+
+      for (let j = 0; j < hSeg; j++) {
+        for (let i = 0; i < rSeg; i++) {
+          const p00 = ringPts[j][i];
+          const p10 = ringPts[j][i + 1];
+          const p01 = ringPts[j + 1][i];
+          const p11 = ringPts[j + 1][i + 1];
+
+          // Compute outward facet normal (note a increases CW from +Y, so p00->p10 is +tangent, p00->p01 is +Y)
+          const e1 = [p10[0] - p00[0], p10[1] - p00[1], p10[2] - p00[2]];
+          const e2 = [p01[0] - p00[0], p01[1] - p00[1], p01[2] - p00[2]];
+          const fn = v3Normalize(...v3Cross(e2[0], e2[1], e2[2], e1[0], e1[1], e1[2]));
+
+          const vo = pos.length / 3;
+          const quad = [p00, p01, p11, p10];
+          for (let k = 0; k < 4; k++) {
+            const pt = quad[k];
+            pos.push(pt[0], pt[1], pt[2]);
+            norm.push(fn[0], fn[1], fn[2]);
+            const vFrac = pt[3];
+            const isVeg = (fn[1] > 0.56 && vFrac > 0.25) || vFrac > 0.78;
+            if (isVeg) {
+              col.push(0.20 + rng() * 0.05, 0.46 + rng() * 0.08, 0.20);
+            } else {
+              // Limestone / marble rock streaks
+              const shade = 0.88 + 0.22 * sin(pt[1] * 1.4 + pt[0] * 0.6);
+              col.push(0.60 * shade, 0.58 * shade, 0.52 * shade);
+            }
+            em.push(0.0);
+            spec.push(isVeg ? 0.05 : 0.14);
+          }
+          idx.push(vo, vo + 1, vo + 2, vo, vo + 2, vo + 3);
+        }
+      }
+      batch.addGeometry(pos, norm, col, em, spec, idx);
+
+      // Foliage tufts clinging to upper ledges
+      for (let t = 0; t < 4; t++) {
+        const ta = t * 1.6 + seed;
+        const tr = baseR * (0.28 + t * 0.08);
+        const ty = 0.65 + peakH * (0.62 + (t % 2) * 0.2);
+        batch.addSphere(baseR * 0.24, 6, 4, [0.18, 0.45, 0.18], makeTransform(px + cos(ta) * tr, ty, pz + sin(ta) * tr, 0, 0, 0, 1.1, 0.75, 1.1), 0.0, 0.05);
+      }
+    }
+
+    // 5 Distinct Peaks strictly inside [28, 48] x [47, 69]
+    addKarstPeak(35.5, 53.5, 4.7, 11.4, 1.1); // Thuy Son (largest)
+    addKarstPeak(43.2, 54.5, 3.3, 8.3, 2.4);  // Moc Son
+    addKarstPeak(33.2, 62.5, 3.5, 8.7, 3.7);  // Hoa Son
+    addKarstPeak(32.0, 56.5, 2.8, 7.3, 4.9);  // Kim Son
+    addKarstPeak(42.5, 62.8, 3.4, 8.1, 6.2);  // Tho Son
+
+    // Carved stone stairway with retaining cheek-walls climbing Thuy Son
+    const stairStart = [39.4, 0.65, 57.6];
+    const stairEnd = [36.4, 7.4, 54.4];
+    const steps = 14;
+    for (let s = 0; s < steps; s++) {
+      const t = s / (steps - 1);
+      const sx = lerp(stairStart[0], stairEnd[0], t);
+      const sy = lerp(stairStart[1], stairEnd[1], t);
+      const sz = lerp(stairStart[2], stairEnd[2], t);
+      batch.addBox(0.95, 2.2, 0.95, [0.74, 0.71, 0.66], makeTransform(sx, sy - 0.85, sz, 0, 0.78, 0), 0.0, 0.1);
+    }
+
+    // Cong Tam Quan Gate midway up Thuy Son
+    const gx = 38.0, gy = 3.8, gz = 56.0;
+    batch.addBox(1.8, 1.5, 0.6, [0.78, 0.24, 0.16], makeTransform(gx, gy + 0.5, gz, 0, 0.78, 0), 0.15, 0.15);
+    batch.addHippedRoof(0.8, 0.25, 2.2, 0.95, 0.55, [0.72, 0.22, 0.12], makeTransform(gx, gy + 1.5, gz, 0, 0.78, 0), 0.1, 0.2);
+
+    // Tam Thai Pagoda on Thuy Son upper terrace (35.5, 53.5)
+    const py = 8.4;
+    batch.addBox(2.8, 2.4, 2.6, [0.68, 0.65, 0.60], makeTransform(35.3, py - 1.1, 53.8), 0.0, 0.1);
+    batch.addBox(2.2, 1.2, 1.9, [0.88, 0.68, 0.30], makeTransform(35.3, py + 0.6, 53.8), 0.25, 0.15);
+    batch.addHippedRoof(1.2, 0.9, 2.8, 2.4, 0.7, [0.74, 0.20, 0.12], makeTransform(35.3, py + 1.55, 53.8), 0.1, 0.2);
+    batch.addHippedRoof(0.4, 0.3, 1.8, 1.4, 0.55, [0.74, 0.20, 0.12], makeTransform(35.3, py + 2.15, 53.8), 0.15, 0.2);
+
+    // 7-story Octagonal Xa Loi Tower on Thuy Son eastern ridge (37.6, 51.6)
+    const tx = 37.6, tz = 51.6, tBaseY = 6.2;
+    batch.addCylinder(1.25, 1.45, 2.6, 8, [0.68, 0.65, 0.60], makeTransform(tx, tBaseY - 1.2, tz), 0.0, 0.1);
+    for (let f = 0; f < 7; f++) {
+      const fy = tBaseY + 0.35 + f * 0.68;
+      const fr = 0.85 - f * 0.065;
+      batch.addCylinder(fr * 0.92, fr, 0.56, 8, [0.92, 0.82, 0.66], makeTransform(tx, fy, tz), 0.35, 0.2);
+      batch.addCylinder(fr * 0.75, fr * 1.25, 0.22, 8, [0.76, 0.24, 0.14], makeTransform(tx, fy + 0.34, tz), 0.2, 0.25);
+    }
+    batch.addCylinder(0.03, 0.18, 0.9, 8, [1.0, 0.84, 0.22], makeTransform(tx, tBaseY + 5.5, tz), 0.85, 0.6);
+  }
+
+  // ==================== 7. TƯỢNG PHẬT LINH ỨNG (Son Tra Peninsula) (54.0, -54.0) ====================
+  {
+    const cx = 54.0, cz = -54.0;
+    const padY = 14.0;
+    const stone = [0.78, 0.76, 0.72];
+    const darkStone = [0.58, 0.57, 0.54];
+    const whiteMarble = [0.96, 0.96, 0.95];
+    const lotusPink = [0.95, 0.74, 0.80];
+    const gold = [1.0, 0.84, 0.26];
+
+    // Terraced hillside courtyard with -3.5 unit downward stone retaining wall skirt
+    batch.addBox(14.6, 3.8, 14.6, darkStone, makeTransform(cx, padY - 1.75, cz), 0.0, 0.1);
+    batch.addBox(14.0, 0.3, 14.0, stone, makeTransform(cx, padY + 0.1, cz), 0.0, 0.12);
+
+    // Grand ceremonial staircase descending South/East (+Z, +X) with solid cheek-walls
+    for (let s = 0; s < 8; s++) {
+      const sz = cz + 5.5 + s * 0.55;
+      const sy = padY - s * 0.25;
+      batch.addBox(3.4, 2.2, 0.65, stone, makeTransform(cx + 1.5, sy - 0.95, sz), 0.0, 0.1);
+    }
+    // Cheek walls
+    batch.addBox(0.45, 2.5, 4.6, darkStone, makeTransform(cx - 0.35, padY - 0.5, cz + 7.4), 0.0, 0.1);
+    batch.addBox(0.45, 2.5, 4.6, darkStone, makeTransform(cx + 3.35, padY - 0.5, cz + 7.4), 0.0, 0.1);
+
+    // Statue Octagonal Plinth & Multi-Tiered Sculpted Lotus Pedestal (at cx+1.5, cz-1.2)
+    const sx = cx + 1.4, sz = cz - 1.2, by = padY + 0.25;
+    batch.addCylinder(2.8, 3.2, 1.4, 8, stone, makeTransform(sx, by + 0.7, sz), 0.15, 0.15);
+    batch.addCylinder(2.4, 2.7, 0.8, 16, whiteMarble, makeTransform(sx, by + 1.8, sz), 0.2, 0.25);
+
+    // Sculpted Radial Lotus Petals (2 rings of 16 petals)
+    for (let ring = 0; ring < 2; ring++) {
+      const pr = 2.25 - ring * 0.35;
+      const py = by + 2.25 + ring * 0.55;
+      for (let p = 0; p < 16; p++) {
+        const a = (p / 16) * TAU + ring * 0.19;
+        const pm = makeTransform(sx + cos(a) * pr, py, sz + sin(a) * pr, 0, -a, -0.45 + ring * 0.2);
+        batch.addBox(0.32, 0.95, 0.62, ring === 0 ? lotusPink : whiteMarble, pm, 0.3, 0.3);
+      }
+    }
+
+    // 67m-scale White Quan The Am (Lady Buddha) Statue facing SE/South (+Z)
+    const statBase = by + 2.9;
+    // Flowing flared vertical robe base & fluted folds
+    batch.addCylinder(1.25, 1.85, 4.5, 16, whiteMarble, makeTransform(sx, statBase + 2.25, sz), 0.35, 0.35);
+    batch.addCylinder(0.98, 1.25, 4.2, 16, whiteMarble, makeTransform(sx, statBase + 6.6, sz), 0.38, 0.35);
+    // Draped robe vertical pleat folds
+    for (let f = 0; f < 10; f++) {
+      const fa = (f / 10) * TAU;
+      const rF = lerp(1.75, 1.05, 0.35);
+      batch.addSegment(
+        [sx + cos(fa) * 1.72, statBase + 0.2, sz + sin(fa) * 1.72],
+        [sx + cos(fa) * 0.96, statBase + 8.3, sz + sin(fa) * 0.96],
+        0.16, 0.10, 5, [0.92, 0.93, 0.94], 0.3, 0.3
+      );
+    }
+    // Shoulders & draped shawl
+    batch.addSphere(1.18, 12, 8, whiteMarble, makeTransform(sx, statBase + 8.5, sz, 0, 0, 0, 1.15, 0.65, 0.85), 0.4, 0.35);
+    // Raised right hand (Abhaya mudra) & left hand holding Cam Lo nectar vase
+    batch.addSegment([sx - 1.1, statBase + 8.2, sz + 0.2], [sx - 1.3, statBase + 7.2, sz + 0.75], 0.22, 0.18, 6, whiteMarble, 0.35, 0.3);
+    batch.addSegment([sx - 1.3, statBase + 7.2, sz + 0.75], [sx - 1.1, statBase + 8.6, sz + 0.95], 0.17, 0.14, 6, whiteMarble, 0.4, 0.3);
+    batch.addSegment([sx + 1.1, statBase + 8.2, sz + 0.2], [sx + 1.15, statBase + 6.9, sz + 0.85], 0.22, 0.17, 6, whiteMarble, 0.35, 0.3);
+    // Cam Lo vase in left hand
+    batch.addCylinder(0.14, 0.24, 0.65, 8, gold, makeTransform(sx + 1.15, statBase + 7.15, sz + 1.05), 0.75, 0.6);
+
+    // Serene Head, Amitabha Crown/Topknot & Golden Halo
+    const headY = statBase + 10.1;
+    batch.addCylinder(0.38, 0.48, 0.8, 10, whiteMarble, makeTransform(sx, headY - 0.85, sz), 0.4, 0.3);
+    batch.addSphere(0.76, 12, 10, whiteMarble, makeTransform(sx, headY, sz, 0, 0, 0, 0.92, 1.12, 0.95), 0.45, 0.35);
+    // Crown & topknot
+    batch.addCylinder(0.45, 0.62, 0.95, 10, whiteMarble, makeTransform(sx, headY + 0.88, sz), 0.45, 0.35);
+    batch.addBox(0.36, 0.55, 0.16, gold, makeTransform(sx, headY + 0.82, sz + 0.58), 0.8, 0.7);
+    // Golden Halo ring behind head
+    for (let h = 0; h < 20; h++) {
+      const a0 = (h / 20) * TAU, a1 = ((h + 1) / 20) * TAU;
+      const rH = 2.05;
+      batch.addSegment(
+        [sx + cos(a0) * rH, headY + 0.2 + sin(a0) * rH, sz - 0.85],
+        [sx + cos(a1) * rH, headY + 0.2 + sin(a1) * rH, sz - 0.85],
+        0.10, 0.10, 6, gold, 0.92, 0.8
+      );
+    }
+
+    // Adjacent Linh Ung Pagoda Main Hall on terrace (cx - 3.8, cz + 2.2)
+    const px = cx - 3.8, pz = cz + 2.2;
+    batch.addBox(4.2, 1.6, 3.6, [0.88, 0.74, 0.42], makeTransform(px, by + 0.8, pz), 0.2, 0.15);
+    batch.addHippedRoof(2.6, 1.8, 5.0, 4.4, 1.0, [0.74, 0.22, 0.14], makeTransform(px, by + 2.1, pz), 0.15, 0.2);
+    batch.addHippedRoof(0.8, 0.4, 3.0, 2.4, 0.8, [0.74, 0.22, 0.14], makeTransform(px, by + 2.95, pz), 0.2, 0.2);
+  }
+
+  // ==================== 8. BÃI BIỂN MỸ KHÊ (My Khe Beach) (39.5, 4.0) ====================
+  {
+    const rng = makeRng(88808);
+    // Dry beach helper: strictly x <= coastlineX(z) - 1.4 (terrain >= 0.35)
+    function dryBeachX(targetX, z) {
+      return clamp(targetX, 34.8, coastlineX(z) - 1.45);
+    }
+
+    // 1. Waterfront Promenade Boardwalk (z from -9 to +21)
+    for (let z = -9; z < 20; z += 3.0) {
+      const x0 = dryBeachX(36.2, z), x1 = dryBeachX(36.2, z + 3.0);
+      const mx = (x0 + x1) * 0.5, mz = z + 1.5;
+      const my = getTerrainHeight(mx, mz);
+      const yaw = -Math.atan2(3.0, x1 - x0) + PI * 0.5;
+      batch.addBox(1.8, 0.22, 3.2, [0.76, 0.72, 0.66], makeTransform(mx, my + 0.05, mz, 0, yaw, 0), 0.0, 0.1);
+    }
+
+    // 2. Curved Coconut Palms along promenade
+    const palmCol = [0.46, 0.34, 0.20];
+    const frondCol = [0.16, 0.54, 0.20];
+    for (let i = 0; i < 11; i++) {
+      const pz = -8.5 + i * 2.85;
+      const px = dryBeachX(37.4 + (i % 2) * 0.55, pz);
+      const py = getTerrainHeight(px, pz);
+      let x = px, y = py - 0.15, z = pz;
+      const leanYaw = (rng() - 0.3) * 0.9;
+      for (let s = 0; s < 4; s++) {
+        const nx = x + cos(leanYaw) * 0.18;
+        const ny = y + 0.62;
+        const nz = z + sin(leanYaw) * 0.12;
+        batch.addSegment([x, y, z], [nx, ny, nz], 0.12 - s * 0.015, 0.10 - s * 0.015, 5, palmCol, 0.0, 0.05);
+        x = nx; y = ny; z = nz;
+      }
+      for (let f = 0; f < 6; f++) {
+        const fa = (f / 6) * TAU + i * 0.4;
+        batch.addBox(1.05, 0.06, 0.24, frondCol, makeTransform(x + cos(fa) * 0.48, y + 0.06, z + sin(fa) * 0.48, 0, -fa, -0.35), 0.0, 0.08);
+      }
+    }
+
+    // 3. Colorful Multi-Panel Beach Umbrellas & Sun Loungers (all strictly <= coastlineX(z) - 1.45)
+    const umbColors = [[0.92, 0.22, 0.20], [0.18, 0.58, 0.92], [0.98, 0.72, 0.14], [0.22, 0.74, 0.48]];
+    for (let i = 0; i < 9; i++) {
+      const uz = -7.5 + i * 3.4;
+      const ux = dryBeachX(39.4 + (i % 3) * 0.65, uz);
+      const uy = getTerrainHeight(ux, uz);
+      const uCol = umbColors[i % umbColors.length];
+      // Pole embedded into sand
+      batch.addCylinder(0.04, 0.04, 1.85, 5, [0.55, 0.42, 0.28], makeTransform(ux, uy + 0.78, uz), 0.0, 0.15);
+      // Striped octagonal canopy
+      batch.addCylinder(0.05, 0.95, 0.42, 8, uCol, makeTransform(ux, uy + 1.72, uz), 0.0, 0.1);
+      batch.addCylinder(0.03, 0.62, 0.25, 8, [0.98, 0.98, 0.96], makeTransform(ux, uy + 1.82, uz), 0.0, 0.1);
+      // Twin sun loungers beside umbrella
+      for (const lzOff of [-0.52, 0.52]) {
+        batch.addBox(0.95, 0.12, 0.36, [0.94, 0.92, 0.88], makeTransform(ux - 0.1, uy + 0.14, uz + lzOff, 0, 0, 0.12), 0.0, 0.15);
+      }
+    }
+
+    // 4. Wooden Stilted Lifeguard Watchtower at (38.6, 4.0)
+    {
+      const lx = dryBeachX(38.6, 4.0), lz = 4.0;
+      const ly = getTerrainHeight(lx, lz);
+      const wood = [0.68, 0.48, 0.28];
+      for (const dx of [-0.55, 0.55]) {
+        for (const dz of [-0.55, 0.55]) {
+          batch.addCylinder(0.07, 0.08, 2.2, 5, wood, makeTransform(lx + dx, ly + 0.7, lz + dz), 0.0, 0.1);
+        }
+      }
+      batch.addBox(1.5, 0.16, 1.5, [0.92, 0.90, 0.86], makeTransform(lx, ly + 1.6, lz), 0.0, 0.15);
+      batch.addBox(1.25, 0.95, 1.25, [0.96, 0.94, 0.90], makeTransform(lx, ly + 2.15, lz), 0.45, 0.2);
+      batch.addHippedRoof(0.3, 0.3, 1.8, 1.8, 0.65, [0.92, 0.22, 0.18], makeTransform(lx, ly + 2.95, lz), 0.1, 0.2);
+    }
+
+    // 5. Beach Service Kiosk along promenade at (36.8, -2.5)
+    {
+      const kx = dryBeachX(36.8, -2.5), kz = -2.5;
+      const ky = getTerrainHeight(kx, kz);
+      batch.addBox(1.8, 1.25, 2.4, [0.94, 0.88, 0.74], makeTransform(kx, ky + 0.55, kz), 0.35, 0.15);
+      batch.addHippedRoof(0.6, 1.0, 2.4, 3.0, 0.65, [0.22, 0.56, 0.78], makeTransform(kx, ky + 1.5, kz), 0.1, 0.2);
+    }
+  }
+
+  return batch.finalize();
+}
+
+
+// === ui.js ===
+// ===================== MAIN APP, CAMERA, COMPASS, UI & INSPECTION API =====================
+
+(function () {
+  const canvas = document.getElementById('glCanvas');
+  const labelCanvas = document.getElementById('labelCanvas');
+  const ctx2d = labelCanvas.getContext('2d');
+
+  let renderer;
+  try {
+    renderer = new DaNangRenderer(canvas);
+  } catch (err) {
+    document.body.innerHTML =
+      '<div style="color:#fff;padding:40px;font-family:sans-serif;"><h2>WebGL Error</h2><p>' +
+      String(err.message || err) +
+      '</p></div>';
+    return;
+  }
+
+  // Build all static & dynamic GPU geometry once at startup (zero per-frame allocations)
+  const terrainChunks = buildTerrainBatch(renderer.gl);
+  const urbanChunks = buildUrbanContextBatch(renderer.gl);
+  const bridgesChunks = buildBridges(renderer.gl);
+  const westChunks = buildWestLandmarks(renderer.gl);
+  const eastChunks = buildEastLandmarks(renderer.gl);
+  const sunWheelChunks = buildSunWheelDynamic(renderer.gl);
+  const dragonAccentChunks = buildDragonAccent(renderer.gl);
+  const boats = buildBoats(renderer.gl);
+  const waterChunks = buildWaterChunks(renderer);
+
+  // Compute static geometry totals for telemetry
+  const allStaticLists = [terrainChunks, urbanChunks, bridgesChunks, westChunks, eastChunks, sunWheelChunks, dragonAccentChunks];
+  boats.forEach((b) => allStaticLists.push(b.chunks));
+  let totalVertices = 0, totalTriangles = 0;
+  for (const list of allStaticLists) {
+    for (const c of list) {
+      totalVertices += c.vCount;
+      totalTriangles += c.count / 3;
+    }
+  }
+  for (const wc of waterChunks) {
+    totalVertices += wc.vCount;
+    totalTriangles += wc.count / 3;
+  }
+  renderer.totalVertices = totalVertices;
+  renderer.totalTriangles = totalTriangles;
+
+  // ===================== CAMERA & INTERACTION STATE =====================
+  const OVERVIEW_CAM = { target: [0.0, 4.0, 0.0], dist: 112.0, theta: 0.55, phi: 0.70 };
+  let camTarget = [...OVERVIEW_CAM.target];
+  let camDist = OVERVIEW_CAM.dist;
+  let camTheta = OVERVIEW_CAM.theta;
+  let camPhi = OVERVIEW_CAM.phi;
+
+  let flyState = {
+    active: false,
+    target: [...OVERVIEW_CAM.target],
+    dist: OVERVIEW_CAM.dist,
+    theta: OVERVIEW_CAM.theta,
+    phi: OVERVIEW_CAM.phi
+  };
+
+  let isDay = true;
+  let nightFactor = 0.0;
+  let showLabels = true;
+  let showWater = true;
+  let autoRotate = false;
+  let activeLandmarkId = null;
+
+  let isDragging = false;
+  let panMode = false;
+  let lastMX = 0, lastMY = 0;
+  let lastTouchDist = 0;
+  let lastTouchMid = null;
+
+  function cancelFly() {
+    flyState.active = false;
+  }
+
+  function panCamera(dx, dy) {
+    // Camera-basis horizontal XZ pan: right = (cos(theta), 0, -sin(theta)), fwdXZ = (-sin(theta), 0, -cos(theta))
+    const speed = camDist * 0.0016;
+    const rx = cos(camTheta), rz = -sin(camTheta);
+    const fx = -sin(camTheta), fz = -cos(camTheta);
+    camTarget[0] = clamp(camTarget[0] - rx * dx * speed + fx * dy * speed, -120, 100);
+    camTarget[2] = clamp(camTarget[2] - rz * dx * speed + fz * dy * speed, -95, 95);
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    cancelFly();
+    isDragging = true;
+    panMode = (e.button === 2) || (e.button === 0 && e.shiftKey);
+    lastMX = e.clientX;
+    lastMY = e.clientY;
+    e.preventDefault();
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('mouseup', () => {
+    isDragging = false;
+    panMode = false;
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastMX;
+    const dy = e.clientY - lastMY;
+    lastMX = e.clientX;
+    lastMY = e.clientY;
+    if (panMode) {
+      panCamera(dx, dy);
+    } else {
+      camTheta -= dx * 0.0055;
+      camPhi = clamp(camPhi + dy * 0.0055, 0.14, 1.48);
+    }
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    cancelFly();
+    camDist = clamp(camDist + e.deltaY * 0.065, 14.0, 210.0);
+    e.preventDefault();
+  }, { passive: false });
+
+  // Touch support: 1-finger orbit, 2-finger pinch zoom + pan
+  canvas.addEventListener('touchstart', (e) => {
+    cancelFly();
+    if (e.touches.length === 1) {
+      isDragging = true;
+      lastMX = e.touches[0].clientX;
+      lastMY = e.touches[0].clientY;
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      lastTouchDist = sqrt(dx * dx + dy * dy);
+      lastTouchMid = [
+        (e.touches[0].clientX + e.touches[1].clientX) * 0.5,
+        (e.touches[0].clientY + e.touches[1].clientY) * 0.5
+      ];
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 1 && isDragging) {
+      const dx = e.touches[0].clientX - lastMX;
+      const dy = e.touches[0].clientY - lastMY;
+      lastMX = e.touches[0].clientX;
+      lastMY = e.touches[0].clientY;
+      camTheta -= dx * 0.0055;
+      camPhi = clamp(camPhi + dy * 0.0055, 0.14, 1.48);
+    } else if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = sqrt(dx * dx + dy * dy);
+      const mid = [
+        (e.touches[0].clientX + e.touches[1].clientX) * 0.5,
+        (e.touches[0].clientY + e.touches[1].clientY) * 0.5
+      ];
+      camDist = clamp(camDist - (dist - lastTouchDist) * 0.25, 14.0, 210.0);
+      if (lastTouchMid) {
+        panCamera(mid[0] - lastTouchMid[0], mid[1] - lastTouchMid[1]);
+      }
+      lastTouchDist = dist;
+      lastTouchMid = mid;
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', () => {
+    isDragging = false;
+    lastTouchMid = null;
+  });
+
+  // ===================== UI CONTROLS & LANDMARK SELECTION =====================
+  const toggleDayEl = document.getElementById('toggleDay');
+  const toggleLabelsEl = document.getElementById('toggleLabels');
+  const toggleWaterEl = document.getElementById('toggleWater');
+  const toggleRotateEl = document.getElementById('toggleRotate');
+  const resetViewBtn = document.getElementById('resetViewBtn');
+  const btnContainer = document.getElementById('landmarkBtns');
+  const infoCard = document.getElementById('infoCard');
+  const infoTitle = document.getElementById('infoTitle');
+  const infoMeta = document.getElementById('infoMeta');
+  const infoDesc = document.getElementById('infoDesc');
+  const infoClose = document.getElementById('infoClose');
+  const compassRotor = document.getElementById('compassRotor');
+
+  toggleDayEl.addEventListener('change', (e) => { isDay = !!e.target.checked; });
+  toggleLabelsEl.addEventListener('change', (e) => { showLabels = !!e.target.checked; });
+  toggleWaterEl.addEventListener('change', (e) => { showWater = !!e.target.checked; });
+  toggleRotateEl.addEventListener('change', (e) => { autoRotate = !!e.target.checked; });
+
+  function closeInfoCard() {
+    infoCard.classList.remove('visible');
+    activeLandmarkId = null;
+    document.querySelectorAll('.landmark-btn').forEach((b) => b.classList.remove('active'));
+  }
+
+  infoClose.addEventListener('click', closeInfoCard);
+
+  resetViewBtn.addEventListener('click', () => {
+    closeInfoCard();
+    flyState = {
+      active: true,
+      target: [...OVERVIEW_CAM.target],
+      dist: OVERVIEW_CAM.dist,
+      theta: OVERVIEW_CAM.theta,
+      phi: OVERVIEW_CAM.phi
+    };
+  });
+
+  function selectLandmark(idOrIndex, immediate = false) {
+    let lm = null;
+    if (typeof idOrIndex === 'number') {
+      lm = LANDMARKS[idOrIndex] || null;
+    } else {
+      lm = LANDMARKS.find((item) => item.id === idOrIndex || item.name === idOrIndex) || null;
+    }
+    if (!lm) return false;
+
+    activeLandmarkId = lm.id;
+    infoTitle.textContent = lm.name;
+    infoMeta.textContent = lm.category + ' • ' + lm.location;
+    infoDesc.textContent = lm.desc;
+    infoCard.classList.add('visible');
+
+    document.querySelectorAll('.landmark-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-landmark-id') === lm.id);
+    });
+
+    if (immediate) {
+      camTarget = [...lm.view.target];
+      camDist = lm.view.dist;
+      camTheta = lm.view.theta;
+      camPhi = lm.view.phi;
+      flyState.active = false;
+    } else {
+      flyState = {
+        active: true,
+        target: [...lm.view.target],
+        dist: lm.view.dist,
+        theta: lm.view.theta,
+        phi: lm.view.phi
+      };
+    }
+    return true;
+  }
+
+  LANDMARKS.forEach((lm) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'landmark-btn';
+    btn.setAttribute('data-landmark-id', lm.id);
+    btn.textContent = lm.name;
+    btn.addEventListener('click', () => selectLandmark(lm.id, false));
+    btnContainer.appendChild(btn);
+  });
+
+  // ===================== PROJECTION & RESIZE =====================
+  let latestVPMat = mat4();
+  let latestProjected = [];
+
+  function projectPoint(x, y, z, vpMat, w, h) {
+    const vx = vpMat[0] * x + vpMat[4] * y + vpMat[8] * z + vpMat[12];
+    const vy = vpMat[1] * x + vpMat[5] * y + vpMat[9] * z + vpMat[13];
+    const vw = vpMat[3] * x + vpMat[7] * y + vpMat[11] * z + vpMat[15];
+    if (vw <= 0.1) return null;
+    const ndcX = vx / vw;
+    const ndcY = vy / vw;
+    return [(ndcX * 0.5 + 0.5) * w, (1.0 - (ndcY * 0.5 + 0.5)) * h];
+  }
+
+  function resize() {
+    const dpr = min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = floor(w * dpr);
+    canvas.height = floor(h * dpr);
+    labelCanvas.width = w;
+    labelCanvas.height = h;
+    renderer.gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ===================== RENDER LOOP =====================
+  let prevNow = performance.now();
+  let simTime = 0;
+
+  function render(now) {
+    const dt = min(0.05, max(0.001, (now - prevNow) * 0.001));
+    prevNow = now;
+    simTime += dt;
+
+    // Smooth Day/Night crossfade
+    const targetNight = isDay ? 0.0 : 1.0;
+    nightFactor += (targetNight - nightFactor) * min(1.0, dt * 6.5);
+
+    // Smooth fly-to interpolation
+    if (flyState.active) {
+      const k = min(1.0, dt * 4.8);
+      camTarget[0] += (flyState.target[0] - camTarget[0]) * k;
+      camTarget[1] += (flyState.target[1] - camTarget[1]) * k;
+      camTarget[2] += (flyState.target[2] - camTarget[2]) * k;
+      camDist += (flyState.dist - camDist) * k;
+      const dTheta = Math.atan2(sin(flyState.theta - camTheta), cos(flyState.theta - camTheta));
+      camTheta += dTheta * k;
+      camPhi += (flyState.phi - camPhi) * k;
+
+      const rem =
+        abs(flyState.target[0] - camTarget[0]) +
+        abs(flyState.target[1] - camTarget[1]) +
+        abs(flyState.target[2] - camTarget[2]) +
+        abs(flyState.dist - camDist) +
+        abs(dTheta) +
+        abs(flyState.phi - camPhi);
+      if (rem < 0.04) {
+        camTarget = [...flyState.target];
+        camDist = flyState.dist;
+        camTheta = flyState.theta;
+        camPhi = flyState.phi;
+        flyState.active = false;
+      }
+    }
+
+    if (autoRotate && !isDragging && !flyState.active) {
+      camTheta += dt * 0.18;
+    }
+
+    // Update always-visible compass rotor (+camTheta radians)
+    compassRotor.style.transform = 'rotate(' + camTheta.toFixed(5) + 'rad)';
+
+    // Camera matrices
+    const aspect = (canvas.width || 1) / (canvas.height || 1);
+    const fov = PI / 4;
+    const eyeX = camTarget[0] + sin(camTheta) * cos(camPhi) * camDist;
+    const eyeY = camTarget[1] + sin(camPhi) * camDist;
+    const eyeZ = camTarget[2] + cos(camTheta) * cos(camPhi) * camDist;
+    const eye = [eyeX, eyeY, eyeZ];
+
+    const view = mat4LookAt(eye, camTarget, [0, 1, 0]);
+    const proj = mat4Perspective(fov, aspect, 0.5, 550.0);
+    const vpMat = mat4Multiply(proj, view);
+    latestVPMat = vpMat;
+
+    renderer.drawCalls = 0;
+    renderer.frameCount++;
+
+    // 1. Sky Dome Pass
+    renderer.gl.clear(renderer.gl.DEPTH_BUFFER_BIT);
+    renderer.drawSky(eye, camTarget, fov, aspect, nightFactor, simTime);
+
+    // 2. Opaque World Pass (Terrain, Urban Context, All 12 Landmarks, Animated Wheel/Boats/Dragon Accent)
+    renderer.beginWorldPass(eye, nightFactor);
+    const ident = mat4();
+    renderer.drawChunks(terrainChunks, ident, vpMat, 0.0);
+    renderer.drawChunks(urbanChunks, ident, vpMat, 0.0);
+    renderer.drawChunks(bridgesChunks, ident, vpMat, 0.15 * sin(simTime * 2.0));
+    renderer.drawChunks(westChunks, ident, vpMat, 0.0);
+    renderer.drawChunks(eastChunks, ident, vpMat, 0.0);
+
+    // Rotating Sun Wheel (Asia Park)
+    let wheelM = mat4Translate(ident, -24.0, 13.8, 42.0);
+    wheelM = mat4RotateY(wheelM, -0.25);
+    wheelM = mat4RotateZ(wheelM, simTime * 0.22);
+    renderer.drawChunks(sunWheelChunks, wheelM, vpMat, 0.2 * (0.5 + 0.5 * sin(simTime * 1.8)));
+
+    // Dragon Bridge breath/accent glow
+    const pulse = 0.72 + 0.35 * sin(simTime * 3.2);
+    let dragonM = mat4Translate(ident, 16.75, 5.85, 0.0);
+    dragonM = mat4Scale(dragonM, pulse, 0.8 + 0.25 * pulse, 0.8 + 0.25 * pulse);
+    renderer.drawChunks(dragonAccentChunks, dragonM, vpMat, 0.65 * pulse);
+
+    // Animated Han River Cruise Boats
+    for (const b of boats) {
+      const span = b.zMax - b.zMin;
+      const cycle = span * 2.0;
+      const u = ((simTime * b.speed + b.phase * 5.0) % cycle);
+      let bz, dzDir;
+      if (u <= span) {
+        bz = b.zMin + u;
+        dzDir = 1.0;
+      } else {
+        bz = b.zMax - (u - span);
+        dzDir = -1.0;
+      }
+      const bx = riverCenterX(bz) + b.laneOffset;
+      const bxNext = riverCenterX(bz + dzDir * 0.5) + b.laneOffset;
+      const dx = bxNext - bx;
+      const dz = dzDir * 0.5;
+      const yaw = Math.atan2(dx, dz);
+      const bobY = showWater ? 0.04 * sin(simTime * 2.4 + b.phase) : 0.0;
+      let bm = mat4Translate(ident, bx, 0.02 + bobY, bz);
+      bm = mat4RotateY(bm, yaw);
+      renderer.drawChunks(b.chunks, bm, vpMat, 0.15);
+    }
+
+    // 3. Semi-Transparent Water Pass (rendered AFTER all opaque geometry)
+    renderer.drawWaterChunks(waterChunks, vpMat, eye, simTime, showWater, nightFactor);
+
+    // 4. Projected 2D Labels Pass
+    const lw = labelCanvas.width;
+    const lh = labelCanvas.height;
+    ctx2d.clearRect(0, 0, lw, lh);
+    latestProjected = [];
+
+    ctx2d.font = '600 11px system-ui, -apple-system, sans-serif';
+    ctx2d.textAlign = 'center';
+
+    for (const lm of LANDMARKS) {
+      const pTop = projectPoint(lm.anchor[0], lm.anchor[1], lm.anchor[2], vpMat, lw, lh);
+      const pBase = projectPoint(lm.x, lm.y, lm.z, vpMat, lw, lh);
+      const inView = !!(pTop && pTop[0] >= -40 && pTop[0] <= lw + 40 && pTop[1] >= 40 && pTop[1] <= lh - 40);
+      latestProjected.push({
+        id: lm.id,
+        name: lm.name,
+        px: pTop ? pTop[0] : null,
+        py: pTop ? pTop[1] : null,
+        visible: showLabels && inView
+      });
+
+      if (!showLabels || !inView) continue;
+
+      const isActive = lm.id === activeLandmarkId;
+      const textW = ctx2d.measureText(lm.name).width + 22;
+      const rx = pTop[0] - textW * 0.5;
+      const ry = pTop[1] - 11;
+
+      if (pBase) {
+        ctx2d.strokeStyle = isActive ? 'rgba(255, 200, 40, 0.85)' : 'rgba(255, 210, 90, 0.45)';
+        ctx2d.lineWidth = isActive ? 1.5 : 1;
+        ctx2d.beginPath();
+        ctx2d.moveTo(pTop[0], pTop[1] + 11);
+        ctx2d.lineTo(pBase[0], pBase[1]);
+        ctx2d.stroke();
+      }
+
+      ctx2d.fillStyle = isActive ? 'rgba(215, 110, 0, 0.90)' : 'rgba(10, 16, 28, 0.76)';
+      ctx2d.strokeStyle = isActive ? 'rgba(255, 220, 90, 0.95)' : 'rgba(255, 255, 255, 0.25)';
+      ctx2d.lineWidth = 1;
+      ctx2d.beginPath();
+      if (ctx2d.roundRect) {
+        ctx2d.roundRect(rx, ry, textW, 22, 11);
+      } else {
+        ctx2d.rect(rx, ry, textW, 22);
+      }
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = isActive ? '#ffffff' : '#ffc82c';
+      ctx2d.beginPath();
+      ctx2d.arc(rx + 10, pTop[1], 3, 0, TAU);
+      ctx2d.fill();
+
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillText(lm.name, pTop[0] + 5, pTop[1] + 4);
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+
+  // ===================== READ-ONLY & AUTOMATION HOOK =====================
+  window.__DANANG_3D__ = {
+    getLandmarks() {
+      return LANDMARKS.map((lm) => ({
+        id: lm.id,
+        name: lm.name,
+        category: lm.category,
+        location: lm.location,
+        desc: lm.desc,
+        x: lm.x,
+        y: lm.y,
+        z: lm.z,
+        anchor: [...lm.anchor],
+        bounds: { ...lm.bounds },
+        view: {
+          target: [...lm.view.target],
+          dist: lm.view.dist,
+          theta: lm.view.theta,
+          phi: lm.view.phi
+        }
+      }));
+    },
+    getState() {
+      return {
+        isDay,
+        nightFactor,
+        showLabels,
+        showWater,
+        autoRotate,
+        activeLandmarkId,
+        infoCardVisible: infoCard.classList.contains('visible'),
+        camTheta,
+        camPhi,
+        camDist,
+        camTarget: [...camTarget],
+        compassAngleRad: camTheta,
+        compassAngleDeg: (camTheta * 180) / PI
+      };
+    },
+    getProjectedLandmarks() {
+      return latestProjected.map((p) => ({ ...p }));
+    },
+    getRendererStats() {
+      return {
+        contextType: renderer.contextType,
+        drawCalls: renderer.drawCalls,
+        totalVertices: renderer.totalVertices,
+        totalTriangles: renderer.totalTriangles,
+        dynamicBufferAllocationsPerFrame: renderer.dynamicBufferAllocationsPerFrame,
+        frameCount: renderer.frameCount
+      };
+    },
+    getTerrainHeight(x, z) {
+      return getTerrainHeight(x, z);
+    },
+    riverCenterX,
+    riverHalfWidth,
+    coastlineX,
+    selectLandmark(idOrIndex, immediate = false) {
+      return selectLandmark(idOrIndex, immediate);
+    },
+    setCamera(opts = {}) {
+      if (opts.target) camTarget = [...opts.target];
+      if (typeof opts.dist === 'number') camDist = opts.dist;
+      if (typeof opts.theta === 'number') camTheta = opts.theta;
+      if (typeof opts.phi === 'number') camPhi = opts.phi;
+      if (opts.immediate !== false) flyState.active = false;
+    }
+  };
+})();
+
+  </script>
+</body>
+</html>
