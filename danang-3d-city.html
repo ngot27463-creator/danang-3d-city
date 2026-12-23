@@ -772,7 +772,7 @@ const LANDMARKS = [
     x: 5.9, y: 2.5, z: 24.0,
     anchor: [5.9, 17.5, 24.0],
     bounds: { minX: -7.0, maxX: 19.0, minZ: 21.0, maxZ: 27.0 },
-    view: { target: [5.9, 7.0, 24.0], dist: 29.0, theta: 0.68, phi: 0.42 }
+    view: { target: [5.9, 7.6, 24.0], dist: 33.5, theta: 0.68, phi: 0.38 }
   },
   {
     id: 'danang_cathedral',
@@ -783,7 +783,7 @@ const LANDMARKS = [
     x: -24.5, y: 0.7, z: -9.0,
     anchor: [-24.5, 17.0, -9.0],
     bounds: { minX: -29.0, maxX: -20.0, minZ: -13.5, maxZ: -4.5 },
-    view: { target: [-24.5, 5.5, -9.0], dist: 22.0, theta: 1.05, phi: 0.36 }
+    view: { target: [-24.5, 8.2, -9.0], dist: 30.0, theta: 1.05, phi: 0.32 }
   },
   {
     id: 'marble_mountains',
@@ -816,7 +816,7 @@ const LANDMARKS = [
     x: 54.0, y: 14.0, z: -54.0,
     anchor: [54.0, 31.0, -54.0],
     bounds: { minX: 44.0, maxX: 64.0, minZ: -64.0, maxZ: -44.0 },
-    view: { target: [54.0, 19.5, -54.0], dist: 29.0, theta: 1.15, phi: 0.34 }
+    view: { target: [54.0, 20.5, -54.0], dist: 34.0, theta: 1.05, phi: 0.30 }
   },
   {
     id: 'my_khe_beach',
@@ -849,7 +849,7 @@ const LANDMARKS = [
     x: -24.0, y: 0.7, z: 42.0,
     anchor: [-24.0, 25.0, 42.0],
     bounds: { minX: -33.0, maxX: -15.0, minZ: 33.0, maxZ: 51.0 },
-    view: { target: [-24.0, 9.0, 42.0], dist: 32.0, theta: 0.65, phi: 0.36 }
+    view: { target: [-24.0, 12.0, 42.0], dist: 41.0, theta: 0.65, phi: 0.34 }
   },
   {
     id: 'admin_center',
@@ -860,7 +860,7 @@ const LANDMARKS = [
     x: -16.0, y: 0.7, z: -31.0,
     anchor: [-16.0, 19.0, -31.0],
     bounds: { minX: -20.5, maxX: -11.5, minZ: -35.5, maxZ: -26.5 },
-    view: { target: [-16.0, 7.5, -31.0], dist: 25.0, theta: 0.72, phi: 0.38 }
+    view: { target: [-16.0, 10.2, -31.0], dist: 34.0, theta: 0.72, phi: 0.35 }
   },
   {
     id: 'cham_museum',
@@ -871,7 +871,7 @@ const LANDMARKS = [
     x: -12.5, y: 0.7, z: 7.5,
     anchor: [-12.5, 7.5, 7.5],
     bounds: { minX: -17.5, maxX: -7.5, minZ: 4.5, maxZ: 10.5 },
-    view: { target: [-12.5, 2.5, 7.5], dist: 20.0, theta: 0.78, phi: 0.44 }
+    view: { target: [-12.0, 2.2, 7.5], dist: 17.5, theta: 1.52, phi: 0.42 }
   }
 ];
 
@@ -2922,12 +2922,13 @@ function buildEastLandmarks(gl) {
       }
       batch.addGeometry(pos, norm, col, em, spec, idx);
 
-      // Foliage tufts clinging to upper ledges
+      // Foliage tufts embedded snugly into upper limestone slope
       for (let t = 0; t < 4; t++) {
         const ta = t * 1.6 + seed;
-        const tr = baseR * (0.28 + t * 0.08);
-        const ty = 0.65 + peakH * (0.62 + (t % 2) * 0.2);
-        batch.addSphere(baseR * 0.24, 6, 4, [0.18, 0.45, 0.18], makeTransform(px + cos(ta) * tr, ty, pz + sin(ta) * tr, 0, 0, 0, 1.1, 0.75, 1.1), 0.0, 0.05);
+        const vFrac = 0.50 + (t % 2) * 0.16;
+        const tr = baseR * ((1.0 - pow(vFrac, 1.35)) * 0.92 + 0.08 * (1.0 - vFrac)) * 0.72;
+        const ty = lerp(baseY, 0.65 + peakH, pow(vFrac, 0.88));
+        batch.addSphere(baseR * 0.22, 6, 4, [0.18, 0.45, 0.18], makeTransform(px + cos(ta) * tr, ty, pz + sin(ta) * tr, 0, 0, 0, 1.1, 0.75, 1.1), 0.0, 0.05);
       }
     }
 
@@ -2985,18 +2986,21 @@ function buildEastLandmarks(gl) {
     const gold = [1.0, 0.84, 0.26];
 
     // Terraced hillside courtyard with -3.5 unit downward stone retaining wall skirt
-    batch.addBox(14.6, 3.8, 14.6, darkStone, makeTransform(cx, padY - 1.75, cz), 0.0, 0.1);
-    batch.addBox(14.0, 0.3, 14.0, stone, makeTransform(cx, padY + 0.1, cz), 0.0, 0.12);
+    batch.addBox(14.0, 3.8, 14.0, darkStone, makeTransform(cx, padY - 1.75, cz), 0.0, 0.1);
+    batch.addBox(13.6, 0.3, 13.6, stone, makeTransform(cx, padY + 0.1, cz), 0.0, 0.12);
 
-    // Grand ceremonial staircase descending South/East (+Z, +X) with solid cheek-walls
+    // Grand ceremonial staircase starting cleanly outside terrace edge (z = cz + 7.0..9.94) with stepped/sloped cheek-walls
     for (let s = 0; s < 8; s++) {
-      const sz = cz + 5.5 + s * 0.55;
-      const sy = padY - s * 0.25;
-      batch.addBox(3.4, 2.2, 0.65, stone, makeTransform(cx + 1.5, sy - 0.95, sz), 0.0, 0.1);
+      const sz = cz + 7.05 + s * 0.42;
+      const stepY = padY + 0.22 - s * 0.24;
+      batch.addBox(3.4, 2.4, 0.50, stone, makeTransform(cx + 1.5, stepY - 1.2, sz), 0.0, 0.1);
+      // Stepped cheek-walls flanking stairs and grounded into hillside
+      batch.addBox(0.42, 2.85, 0.52, darkStone, makeTransform(cx - 0.35, stepY + 0.45 - 1.425, sz), 0.0, 0.1);
+      batch.addBox(0.42, 2.85, 0.52, darkStone, makeTransform(cx + 3.35, stepY + 0.45 - 1.425, sz), 0.0, 0.1);
     }
-    // Cheek walls
-    batch.addBox(0.45, 2.5, 4.6, darkStone, makeTransform(cx - 0.35, padY - 0.5, cz + 7.4), 0.0, 0.1);
-    batch.addBox(0.45, 2.5, 4.6, darkStone, makeTransform(cx + 3.35, padY - 0.5, cz + 7.4), 0.0, 0.1);
+    // Lower gate pillar caps at stair foot
+    batch.addSphere(0.28, 6, 4, gold, makeTransform(cx - 0.35, padY + 0.22 - 7 * 0.24 + 0.62, cz + 7.05 + 7 * 0.42), 0.5, 0.5);
+    batch.addSphere(0.28, 6, 4, gold, makeTransform(cx + 3.35, padY + 0.22 - 7 * 0.24 + 0.62, cz + 7.05 + 7 * 0.42), 0.5, 0.5);
 
     // Statue Octagonal Plinth & Multi-Tiered Sculpted Lotus Pedestal (at cx+1.5, cz-1.2)
     const sx = cx + 1.4, sz = cz - 1.2, by = padY + 0.25;
